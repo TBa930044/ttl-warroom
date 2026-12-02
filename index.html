@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台啤餐飲通路戰情</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<style>
+/* ===== 主題：經典台啤（預設） ===== */
+:root, [data-theme="classic"] {
+  --bg: #17110d; --bg-glow: #3a2618;
+  --panel: rgba(40, 29, 21, .82); --panel-solid: #2a1e16; --line: rgba(214, 178, 110, .18);
+  --text: #f4ead8; --muted: #b9a68a;
+  --accent: #d4a94e; --accent-2: #2f7a57;
+  --ttl: #3fae7a; --comp: #8c7b6b;
+  --land-top: #2a5f47; --land-top-2: #3d8a64; --land-side: #12301f; --land-dim: #2b2119; --land-edge: #d4a94e;
+  --sea: #120d0a;
+}
+[data-theme="gold"] {
+  --bg: #04241a; --bg-glow: #0b5a33;
+  --panel: rgba(6, 52, 33, .82); --panel-solid: #073a25; --line: rgba(255, 255, 255, .14);
+  --text: #f3fbf5; --muted: #a8cdb6;
+  --accent: #e8332a; --accent-2: #f2c14e;
+  --ttl: #33c05a; --comp: #8fa89a;
+  --land-top: #1d8f43; --land-top-2: #3ccf66; --land-side: #0a4a22; --land-dim: #0a3322; --land-edge: #f2c14e;
+  --sea: #031a12;
+}
+[data-theme="d18"] {
+  --bg: #0b1f24; --bg-glow: #12505a;
+  --panel: rgba(13, 44, 51, .82); --panel-solid: #0f343c; --line: rgba(160, 230, 220, .16);
+  --text: #eefbf8; --muted: #9fc9c3;
+  --accent: #ff8a3d; --accent-2: #4fd1b5;
+  --ttl: #4fd1b5; --comp: #7f969a;
+  --land-top: #1f7f78; --land-top-2: #4fd1b5; --land-side: #0b3f3d; --land-dim: #11303a; --land-edge: #ff8a3d;
+  --sea: #081619;
+}
+[data-theme="one"] {
+  --bg: #0b0b0e; --bg-glow: #2b2a33;
+  --panel: rgba(26, 26, 32, .84); --panel-solid: #1b1b21; --line: rgba(212, 175, 55, .2);
+  --text: #f5f1e6; --muted: #a9a49a;
+  --accent: #d4af37; --accent-2: #c9ced6;
+  --ttl: #e2bd48; --comp: #6d6f78;
+  --land-top: #4a4a55; --land-top-2: #d4af37; --land-side: #1f1f26; --land-dim: #1c1c22; --land-edge: #d4af37;
+  --sea: #070709;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: radial-gradient(1200px 700px at 30% 20%, var(--bg-glow), var(--bg) 70%) fixed, var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  min-height: 100vh;
+  transition: background .4s;
+}
+button, select { font: inherit; color: inherit; }
+
+/* ===== Header ===== */
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
+  padding: 14px 24px; border-bottom: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(0,0,0,.25), transparent);
+}
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.brand-mark {
+  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  background: linear-gradient(145deg, var(--accent), var(--accent-2)); color: var(--bg);
+  font-weight: 900; font-size: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.35);
+}
+.brand h1 { font-size: 20px; margin: 0; font-weight: 900; letter-spacing: .06em; }
+.brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.ctl-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+select.region {
+  appearance: none; background: var(--panel-solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23aaa' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 36px 8px 14px; font-weight: 700; font-size: 15px; cursor: pointer;
+}
+.themes { display: flex; gap: 4px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+.themes button {
+  border: 0; background: transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px;
+  display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap;
+}
+.themes button.on { background: rgba(255,255,255,.1); color: var(--text); font-weight: 700; }
+.swatch { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+
+/* ===== Layout ===== */
+main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px 24px 24px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(8px); }
+.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 120px); min-height: 560px; overflow: hidden; }
+#map { position: absolute; inset: 0; }
+#map svg { width: 100%; height: 100%; display: block; }
+#labels { position: absolute; inset: 0; pointer-events: none; }
+.map-head { position: absolute; left: 18px; top: 16px; z-index: 3; pointer-events: none; }
+.map-head h2 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: .04em; }
+.map-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.zoomhint { font-size: 11px !important; opacity: .7; }
+.back-btn {
+  pointer-events: auto; margin-top: 10px; border: 1px solid var(--line); background: var(--panel-solid);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 13px; display: none;
+}
+.back-btn:hover { border-color: var(--accent); }
+.legend { position: absolute; left: 18px; bottom: 16px; z-index: 3; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+.legend .bar { width: 180px; height: 8px; border-radius: 4px; }
+.legend .row { display: flex; align-items: center; gap: 8px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.attr { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: var(--muted); opacity: .7; z-index: 3; }
+
+.region-label {
+  position: absolute; transform: translate(-50%, -100%); text-align: center; pointer-events: none;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px 7px;
+  box-shadow: 0 10px 24px rgba(0,0,0,.45); white-space: nowrap; transition: opacity .3s;
+}
+.region-label::after {
+  content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg);
+  background: var(--panel-solid); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+}
+.region-label b { display: block; font-size: 15px; letter-spacing: .05em; }
+.region-label .pct { font-size: 22px; font-weight: 900; color: var(--ttl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.region-label .sub { font-size: 11px; color: var(--muted); }
+.town-label { position: absolute; transform: translate(-50%, -50%); font-size: 11px; color: var(--text); text-shadow: 0 1px 3px #000, 0 0 6px #000; pointer-events: none; white-space: nowrap; opacity: .85; }
+.town-label.has { font-weight: 700; }
+
+/* ===== Side panel ===== */
+.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.section { padding: 16px 18px; }
+.section h3 { margin: 0 0 12px; font-size: 14px; color: var(--muted); font-weight: 500; letter-spacing: .08em; display: flex; justify-content: space-between; align-items: baseline; }
+.section h3 small { font-size: 11px; }
+.share-hero { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
+.donut-wrap { position: relative; width: 150px; height: 150px; }
+.donut-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.donut-center .big { font-size: 27px; font-weight: 900; color: var(--ttl); line-height: 1; font-variant-numeric: tabular-nums; }
+.donut-center .cap { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.vs { display: flex; flex-direction: column; gap: 10px; }
+.vs-item { border-left: 4px solid; padding: 2px 0 2px 10px; }
+.vs-item .k { font-size: 12px; color: var(--muted); }
+.vs-item .v { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.vs-item .n { font-size: 12px; color: var(--muted); }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
+.kpi { background: rgba(255,255,255,.04); border-radius: 10px; padding: 8px 10px; }
+.kpi .k { font-size: 11px; color: var(--muted); }
+.kpi .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.warnbox { display: none; margin-top: 12px; font-size: 12px; line-height: 1.5; border: 1px solid var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 10px; padding: 8px 10px; }
+.warnbox.show { display: block; }
+.def { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+
+.hbar { display: grid; grid-template-columns: 76px 1fr 44px; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 7px; cursor: default; }
+.hbar.click { cursor: pointer; }
+.hbar.click:hover .name { color: var(--accent); }
+.hbar .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbar .track { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: rgba(255,255,255,.06); }
+.hbar .t { background: var(--ttl); }
+.hbar .c { background: var(--comp); }
+.hbar .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
+.hbar .cnt { font-size: 10px; color: var(--muted); font-weight: 400; }
+.pres { display: grid; grid-template-columns: 76px 1fr 40px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 6px; }
+.pres .track { height: 8px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; }
+.pres .fill { height: 100%; background: var(--comp); border-radius: 4px; }
+.pres .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.list-tools { display: flex; gap: 6px; margin-bottom: 10px; }
+.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--muted); }
+.chip.on { background: var(--accent); color: var(--bg); border-color: var(--accent); font-weight: 700; }
+.store-list { max-height: 360px; overflow: auto; margin: 0 -6px; }
+.srow { display: grid; grid-template-columns: 1fr 64px 46px; gap: 8px; align-items: center; padding: 7px 6px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.srow:hover { background: rgba(255,255,255,.06); }
+.srow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srow .nm small { color: var(--muted); margin-left: 6px; }
+.grade { display: inline-block; font-size: 10px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; background: var(--accent); color: var(--bg); vertical-align: 1px; }
+.grade.B, .grade.C { background: var(--muted); }
+.mini { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: rgba(255,255,255,.06); }
+.srow .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* ===== Tooltip ===== */
+#tip {
+  position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .15s;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 14px; width: 280px; overflow: hidden;
+  box-shadow: 0 18px 40px rgba(0,0,0,.55);
+}
+#tip.show { opacity: 1; }
+#tip .ph { width: 100%; height: 170px; background: rgba(255,255,255,.05) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+#tip .bd { padding: 10px 12px 12px; }
+#tip .tt { font-weight: 900; font-size: 15px; }
+#tip .meta { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+#tip .share { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+#tip .mini { height: 8px; }
+#tip .warn { font-size: 11px; color: var(--accent); margin-top: 6px; }
+
+/* ===== Modal ===== */
+#modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: none; place-items: center; padding: 16px; }
+#modal.show { display: grid; }
+.mbox { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 18px; width: min(920px, 100%); max-height: 90vh; overflow: auto; padding: 20px 22px; position: relative; }
+.mclose { position: absolute; right: 14px; top: 12px; border: 0; background: rgba(255,255,255,.08); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 18px; }
+.mbox h2 { margin: 0 40px 4px 0; font-size: 22px; }
+.mbox .meta { color: var(--muted); font-size: 13px; }
+.mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
+.items { font-size: 13px; line-height: 1.9; }
+.tag { display: inline-block; border-radius: 6px; padding: 0 7px; margin: 0 4px 4px 0; font-size: 12px; background: rgba(255,255,255,.07); }
+.tag.ttl { background: color-mix(in srgb, var(--ttl) 25%, transparent); }
+.gallery h4 { font-size: 13px; color: var(--muted); margin: 16px 0 8px; font-weight: 500; }
+.gallery .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
+.gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; cursor: zoom-in; background: rgba(255,255,255,.05); }
+#lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.9); display: none; place-items: center; cursor: zoom-out; padding: 16px; }
+#lightbox.show { display: grid; }
+#lightbox img { max-width: 100%; max-height: 92vh; border-radius: 8px; }
+
+footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+
+@media (max-width: 1100px) {
+  main { grid-template-columns: 1fr; }
+  .map-card { position: relative; top: 0; height: 68vh; min-height: 480px; }
+}
+@media (max-width: 640px) {
+  header, main, footer { padding-left: 16px; padding-right: 16px; }
+  .themes button span.t { display: none; }
+  .map-card { height: 62vh; min-height: 420px; }
+  .map-head h2 { font-size: 20px; }
+  .share-hero { grid-template-columns: 1fr; justify-items: center; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .mgrid { grid-template-columns: repeat(2, 1fr); }
+  .legend .bar { width: 120px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="brand-mark">台</div>
+    <div>
+      <h1>台啤餐飲通路戰情</h1>
+      <p id="meta">載入中…</p>
+    </div>
+  </div>
+  <div class="controls">
+    <label><span class="ctl-label">區域</span>
+      <select class="region" id="region">
+        <option value="all">全區（中彰投）</option>
+        <option value="台中市">台中區</option>
+        <option value="彰化縣">彰化區</option>
+        <option value="南投縣">南投區</option>
+      </select>
+    </label>
+    <div class="themes" id="themes" role="group" aria-label="配色主題"></div>
+  </div>
+</header>
+
+<main>
+  <section class="card map-card">
+    <div id="map"><div class="loading">地圖載入中…</div></div>
+    <div id="labels"></div>
+    <div class="map-head">
+      <h2 id="mapTitle">中彰投</h2>
+      <p id="mapHint">點擊地圖上的縣市區塊，展開店家分布</p>
+      <p class="zoomhint">滾輪縮放・拖曳平移・雙擊重設視角</p>
+      <button class="back-btn" id="backBtn">← 返回</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="attr">地圖 © 內政部國土測繪中心 · 定位 © OpenStreetMap contributors</div>
+  </section>
+
+  <aside class="side">
+    <section class="card section">
+      <h3><span id="scopeName">中彰投・冰箱排面佔有率</span><small id="scopeCount"></small></h3>
+      <div class="share-hero">
+        <div class="donut-wrap"><svg id="donut" width="150" height="150"></svg>
+          <div class="donut-center"><div><div class="big" id="ttlPct">–</div><div class="cap">台啤佔有率</div></div></div>
+        </div>
+        <div class="vs">
+          <div class="vs-item" style="border-color:var(--ttl)"><div class="k">台啤冰箱排面</div><div class="v" id="ttlShare">–</div><div class="n" id="ttlN"></div></div>
+          <div class="vs-item" style="border-color:var(--comp)"><div class="k">競品冰箱排面</div><div class="v" id="compShare">–</div><div class="n" id="compN"></div></div>
+        </div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="k">拜訪店家</div><div class="v" id="kStores">–</div></div>
+        <div class="kpi"><div class="k">A 級店</div><div class="v" id="kA">–</div></div>
+        <div class="kpi"><div class="k">黃金層佔有</div><div class="v" id="kGold">–</div></div>
+        <div class="kpi"><div class="k">台啤過半店</div><div class="v" id="kWin">–</div></div>
+      </div>
+      <div class="warnbox" id="missNote"></div>
+      <div class="def">佔有率 = 台啤啤酒總排面數 ÷（台啤 + 競品啤酒總排面數），依店家排面數加總計算；競品排面未填的問卷不列入計算。</div>
+    </section>
+
+    <section class="card section">
+      <h3><span id="breakTitle">各區佔有率</span><small>■ 台啤 ■ 競品</small></h3>
+      <div id="breakdown"></div>
+    </section>
+
+    <section class="card section">
+      <h3><span>店家型態佔有率</span></h3>
+      <div id="byType"></div>
+    </section>
+
+    <section class="card section">
+      <h3><span>競品鋪貨率</span><small>有陳列該品牌的店家比例</small></h3>
+      <div id="presence"></div>
+    </section>
+
+    <section class="card section">
+      <h3><span>店家清單</span><small id="listCount"></small></h3>
+      <div class="list-tools">
+        <button class="chip on" data-sort="low">佔有率低→高</button>
+        <button class="chip" data-sort="high">高→低</button>
+        <button class="chip" data-sort="facings">排面數</button>
+      </div>
+      <div class="store-list" id="storeList"></div>
+    </section>
+  </aside>
+</main>
+<footer id="foot"></footer>
+
+<div id="tip"></div>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="lightbox"><img alt=""></div>
+
+<script>
+const THEMES = [
+  { id: "classic", name: "經典台啤", sw: "linear-gradient(135deg,#5a3a22 50%,#2a5f47 50%)" },
+  { id: "gold", name: "金牌啤酒", sw: "linear-gradient(135deg,#1d8f43 50%,#e8332a 50%)" },
+  { id: "d18", name: "18天生啤酒", sw: "linear-gradient(135deg,#1f7f78 50%,#ff8a3d 50%)" },
+  { id: "one", name: "金牌ONE啤酒", sw: "linear-gradient(135deg,#1b1b21 50%,#d4af37 50%)" },
+];
+const COUNTIES = ["台中市", "彰化縣", "南投縣"];
+const SHORT = { "台中市": "台中區", "彰化縣": "彰化區", "南投縣": "南投區" };
+const TILT = 44 * Math.PI / 180, LAYERS = 12;
+let FOCAL = 2000;
+const PHOTO_LABEL = { display: "陳列排面", promo: "廣宣佈置", store: "店況照", activity: "活動辦理" };
+
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pct = (a, b) => (a + b) ? a / (a + b) : NaN;
+const fmtP = v => isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let DATA, TOWNS, COUNTY_FEATS, ALL_COUNTY_FEATS;
+const state = { region: "all", drill: null, town: null, sort: "low" };
+
+/* ---------- 主題 ---------- */
+function applyTheme(id) {
+  document.documentElement.dataset.theme = id;
+  store.set("warroom-theme", id);
+  document.querySelectorAll("#themes button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  if (DATA) { buildScene(); renderPanel(); }
+}
+document.getElementById("themes").innerHTML = THEMES.map(t =>
+  `<button data-id="${t.id}" title="${t.name}"><span class="swatch" style="background:${t.sw}"></span><span class="t">${t.name}</span></button>`).join("");
+document.getElementById("themes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyTheme(b.dataset.id); });
+applyTheme(store.get("warroom-theme") || "classic");
+
+/* ---------- 資料載入 ---------- */
+Promise.all([
+  fetch("data/stores.json", { cache: "no-cache" }).then(r => r.json()),
+  fetch("geo/towns-10t.json").then(r => r.json()),
+]).then(([data, topo]) => {
+  DATA = data;
+  const fix = s => (s || "").replace("臺", "台");
+  TOWNS = topojson.feature(topo, topo.objects.towns).features;
+  TOWNS.forEach(f => { f.properties.COUNTYNAME = fix(f.properties.COUNTYNAME); });
+  ALL_COUNTY_FEATS = topojson.feature(topo, topo.objects.counties).features;
+  ALL_COUNTY_FEATS.forEach(f => { f.properties.COUNTYNAME = fix(f.properties.COUNTYNAME); });
+  COUNTY_FEATS = Object.fromEntries(ALL_COUNTY_FEATS.filter(f => COUNTIES.includes(f.properties.COUNTYNAME)).map(f => [f.properties.COUNTYNAME, f]));
+  placeStores();
+  const r = DATA.range || [];
+  document.getElementById("meta").textContent =
+    `資料更新 ${DATA.updated}　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}　自動更新：週一至週五 23:30`;
+  document.getElementById("foot").textContent =
+    `資料來源：業務王問卷（${DATA.source}）。地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
+  renderPanel(); buildScene();
+  window.addEventListener("resize", () => { buildScene(); });
+}).catch(err => {
+  document.getElementById("map").innerHTML = `<div class="loading">資料載入失敗：${esc(err.message)}</div>`;
+});
+
+/* 無經緯度（只對到行政區）→ 該行政區中心附近的固定位置 */
+function placeStores() {
+  const byTown = {};
+  TOWNS.forEach(f => byTown[f.properties.COUNTYNAME + f.properties.TOWNNAME] = f);
+  DATA.stores.forEach((s, i) => {
+    s.share = s.compFacings == null ? NaN : pct(s.ttlFacings, s.compFacings);
+    const f = byTown[s.county + s.town];
+    if (!s.county && f) s.county = f.properties.COUNTYNAME;
+    if (s.lat == null && f) {
+      const [lng, lat] = d3.geoCentroid(f);
+      let h = 0; for (const ch of s.id + s.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const ang = (h % 360) * Math.PI / 180, rad = 0.004 + (h % 7) * 0.0012;
+      s.lng = lng + Math.cos(ang) * rad; s.lat = lat + Math.sin(ang) * rad;
+    }
+    // 若 OSM 點落在別的縣市（同名路），改用行政區中心
+    if (s.lat != null && f && s.precision !== "town" && !d3.geoContains(f, [s.lng, s.lat])) {
+      const near = d3.geoDistance([s.lng, s.lat], d3.geoCentroid(f));
+      if (near > 0.0025) { const [lng, lat] = d3.geoCentroid(f); s.lng = lng + (i % 5) * 0.002; s.lat = lat + (i % 3) * 0.002; s.precision = "town"; }
+    }
+  });
+}
+
+/* ---------- 範圍與統計 ---------- */
+function scope() {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  return DATA.stores.filter(s => COUNTIES.includes(s.county) && (!c || s.county === c) && (!state.town || s.town === state.town));
+}
+function agg(list) {
+  const v = list.filter(s => s.compFacings != null), g = list.filter(s => s.compGold != null);
+  const t = d3.sum(v, s => s.ttlFacings), c = d3.sum(v, s => s.compFacings);
+  return { n: list.length, valid: v.length, missing: list.length - v.length, ttl: t, comp: c, share: pct(t, c),
+    gold: pct(d3.sum(g, s => s.ttlGold), d3.sum(g, s => s.compGold)),
+    a: list.filter(s => s.grade === "A").length,
+    win: v.filter(s => s.share > 0.5).length };
+}
+
+/* ---------- 3D 投影 ---------- */
+let W = 800, H = 600, cam = { k: 1, x: 0, y: 0 }, camTarget = null, svg, timer;
+const merc = d3.geoMercator().scale(1).translate([0, 0]);
+function tiltPoint(mx, my, c = cam) {
+  const dx = (mx - c.x) * c.k, dy = (my - c.y) * c.k;
+  const z = -dy * Math.sin(TILT), y3 = dy * Math.cos(TILT);
+  const p = FOCAL / (FOCAL + z);
+  return [W / 2 + dx * p, H * 0.56 + y3 * p];
+}
+function project(lnglat, c) { const [mx, my] = merc(lnglat); return tiltPoint(mx, my, c); }
+const pathGen = () => d3.geoPath(d3.geoTransform({ point(lon, lat) { const [mx, my] = merc([lon, lat]); this.stream.point(...tiltPoint(mx, my)); } }));
+
+function fitCam(features) {
+  const b = d3.geoPath(merc).bounds({ type: "FeatureCollection", features });
+  const w = b[1][0] - b[0][0], h = b[1][1] - b[0][1];
+  const k = Math.min(W * 0.84 / w, H * 0.78 / (h * Math.cos(TILT)));
+  return { k, x: (b[0][0] + b[1][0]) / 2, y: (b[0][1] + b[1][1]) / 2 + h * 0.03 };
+}
+
+/* ---------- 場景 ---------- */
+let solids = [], elev = {}, elevTarget = {};
+function viewSpec() {
+  if (state.drill) {
+    const towns = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill);
+    const has = new Set(DATA.stores.filter(s => s.county === state.drill && (!state.town || s.town === state.town)).map(s => s.town));
+    const focus = towns.filter(f => has.has(f.properties.TOWNNAME));
+    return { mode: "drill", focus: focus.length ? focus : towns, solids: [{ key: "drill", outline: COUNTY_FEATS[state.drill], tops: towns, h: 16 }] };
+  }
+  const sel = state.region !== "all" ? state.region : null;
+  return {
+    mode: "overview",
+    focus: sel ? [COUNTY_FEATS[sel]] : Object.values(COUNTY_FEATS),
+    solids: COUNTIES.map(c => ({ key: c, outline: COUNTY_FEATS[c], tops: [COUNTY_FEATS[c]], h: sel ? (c === sel ? 34 : 8) : 20 })),
+  };
+}
+
+function buildScene(animate = false) {
+  const box = document.getElementById("map").getBoundingClientRect();
+  W = box.width; H = box.height; FOCAL = Math.max(W, H) * 2.2;
+  const spec = viewSpec();
+  const target = fitCam(spec.focus);
+  solids = spec.solids;
+  solids.forEach(s => { elevTarget[s.key] = s.h; if (elev[s.key] == null || !animate) elev[s.key] = animate ? 0 : s.h; });
+  const st = scope();
+
+  const root = d3.select("#map").html("").append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  const defs = root.append("defs");
+  const glow = defs.append("filter").attr("id", "glow").attr("x", "-20%").attr("y", "-20%").attr("width", "140%").attr("height", "140%");
+  glow.append("feGaussianBlur").attr("stdDeviation", 6).attr("result", "b");
+  const fm = glow.append("feMerge"); fm.append("feMergeNode").attr("in", "b"); fm.append("feMergeNode").attr("in", "SourceGraphic");
+  const shade = defs.append("linearGradient").attr("id", "topShade").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1);
+  shade.append("stop").attr("offset", 0).attr("stop-color", "#fff").attr("stop-opacity", .10);
+  shade.append("stop").attr("offset", 1).attr("stop-color", "#000").attr("stop-opacity", .12);
+
+  // 背景：全台灣（平面）
+  const ctx = root.append("g").attr("class", "ctx");
+  ctx.selectAll("path").data(ALL_COUNTY_FEATS.filter(f => !(spec.mode === "drill" ? f.properties.COUNTYNAME === state.drill : COUNTIES.includes(f.properties.COUNTYNAME))))
+    .join("path").attr("fill", css("--land-dim")).attr("stroke", "rgba(255,255,255,.07)").attr("stroke-width", .6)
+    .style("cursor", d => COUNTIES.includes(d.properties.COUNTYNAME) ? "pointer" : null)
+    .on("click", (e, d) => { if (COUNTIES.includes(d.properties.COUNTYNAME)) drillTo(d.properties.COUNTYNAME); });
+
+  const solidG = root.append("g");
+  const topC = d3.color(css("--land-top")), top2 = d3.color(css("--land-top-2")), side = d3.color(css("--land-side"));
+  const shareColor = d3.scaleLinear().domain([0.2, 0.8]).range([topC.darker(0.3), top2.brighter(0.2)]).clamp(true).interpolate(d3.interpolateRgb);
+
+  // 排序：選中的最後畫（在最上層）
+  const order = [...solids].sort((a, b) => a.h - b.h);
+  order.forEach(sd => {
+    const g = solidG.append("g").attr("data-key", sd.key);
+    const sides = g.append("g").attr("class", "sides");
+    for (let i = LAYERS; i >= 1; i--) {
+      const col = side.darker((LAYERS - i) / LAYERS * 0.2 + (i === LAYERS ? 0.4 : 0));
+      sides.append("path").datum({ i }).attr("fill", col).attr("stroke", col).attr("stroke-width", 1.2).attr("stroke-linejoin", "round");
+    }
+    const tops = g.append("g").attr("class", "tops");
+    tops.selectAll("path").data(sd.tops).join("path")
+      .attr("fill", d => {
+        if (spec.mode === "drill") {
+          const a = agg(st.filter(s => s.town === d.properties.TOWNNAME));
+          return !a.n ? topC.darker(0.6) : isNaN(a.share) ? topC.darker(0.15) : shareColor(a.share);
+        }
+        const sel = state.region !== "all" ? state.region : null;
+        return !sel || sel === d.properties.COUNTYNAME ? shareColor(agg(DATA.stores.filter(s => s.county === d.properties.COUNTYNAME)).share) : topC.darker(0.5);
+      })
+      .attr("stroke", spec.mode === "drill" ? "rgba(255,255,255,.35)" : css("--land-edge"))
+      .attr("stroke-width", spec.mode === "drill" ? .8 : 1.6).attr("stroke-linejoin", "round")
+      .style("cursor", "pointer")
+      .on("mousemove", (e, d) => spec.mode === "drill" ? showTownTip(e, d) : showCountyTip(e, d))
+      .on("mouseleave", hideTip)
+      .on("click", (e, d) => {
+        if (spec.mode === "drill") { state.town = state.town === d.properties.TOWNNAME ? null : d.properties.TOWNNAME; buildScene(); renderPanel(); }
+        else drillTo(d.properties.COUNTYNAME);
+      });
+    g.append("path").attr("class", "shine").attr("fill", "url(#topShade)").attr("pointer-events", "none");
+    if (state.region === sd.key || (spec.mode === "drill")) g.select(".tops").attr("filter", null);
+  });
+
+  // 店家標記
+  const markG = root.append("g").attr("class", "marks");
+  const pinData = spec.mode === "drill" ? st : DATA.stores.filter(s => COUNTIES.includes(s.county) && (state.region === "all" || s.county === state.region));
+  const ttlC = css("--ttl"), compC = css("--comp"), acc = css("--accent");
+  const rScale = d3.scaleSqrt().domain([0, d3.max(DATA.stores, s => s.ttlFacings + (s.compFacings || 0)) || 1]).range([4, 11]);
+  const marks = markG.selectAll("g").data(pinData.filter(s => s.lat != null), s => s.id).join("g").attr("class", "mk");
+  if (spec.mode === "drill") {
+    marks.append("ellipse").attr("rx", 5).attr("ry", 2).attr("fill", "rgba(0,0,0,.45)");
+    marks.append("line").attr("y1", 0).attr("y2", -16).attr("stroke", "rgba(255,255,255,.7)").attr("stroke-width", 1.4);
+    marks.append("circle").attr("cy", d => -16 - rScale(d.ttlFacings + (d.compFacings || 0)))
+      .attr("r", d => rScale(d.ttlFacings + (d.compFacings || 0)))
+      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? ttlC : compC).attr("stroke", d => d.grade === "A" ? acc : "#fff").attr("stroke-width", d => d.grade === "A" ? 2.4 : 1.2)
+      .attr("stroke-dasharray", d => isNaN(d.share) ? "2 2" : null)
+      .style("cursor", "pointer")
+      .on("mouseenter mousemove", (e, d) => showStoreTip(e, d)).on("mouseleave", hideTip)
+      .on("click", (e, d) => openStore(d));
+  } else {
+    marks.append("circle").attr("r", 2.2).attr("fill", d => d.share >= 0.5 ? ttlC : "#fff").attr("opacity", .75).attr("pointer-events", "none");
+  }
+
+  svg = { root, solidG, marks, spec };
+  enableZoom(root, target);
+  // 鏡頭動畫
+  if (timer) timer.stop();
+  if (animate && camTarget) {
+    const from = { ...cam }, iz = d3.interpolate(from, target), e0 = { ...elev };
+    timer = d3.timer(t => {
+      const u = d3.easeCubicInOut(Math.min(1, t / 850));
+      cam = iz(u);
+      solids.forEach(s => elev[s.key] = (e0[s.key] || 0) + (elevTarget[s.key] - (e0[s.key] || 0)) * u);
+      draw();
+      if (u >= 1) timer.stop();
+    });
+  } else { cam = target; draw(); }
+  camTarget = target;
+  renderLabels();
+  renderLegend(spec.mode);
+  updateHead();
+}
+
+/* 滑鼠滾輪縮放、拖曳平移、雙擊重設 */
+let dragged = false, dragStart = null;
+window.addEventListener("pointermove", e => {
+  if (!dragStart) return;
+  const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+  if (!dragged && Math.hypot(dx, dy) < 5) return;
+  dragged = true; hideTip(); dragStart.node.style.cursor = "grabbing";
+  cam = { k: dragStart.cam.k, x: dragStart.cam.x - dx / cam.k, y: dragStart.cam.y - dy / (cam.k * Math.cos(TILT)) };
+  draw();
+});
+window.addEventListener("pointerup", () => { if (dragStart) dragStart.node.style.cursor = ""; dragStart = null; });
+function enableZoom(root, home) {
+  const node = root.node();
+  node.addEventListener("wheel", e => {
+    e.preventDefault();
+    if (timer) timer.stop();
+    const r = node.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    const k0 = cam.k, k1 = Math.max(home.k * 0.6, Math.min(home.k * 10, k0 * Math.exp(-e.deltaY * 0.0015)));
+    const yf = Math.cos(TILT);
+    const mx = cam.x + (sx - W / 2) / k0, my = cam.y + (sy - H * 0.56) / (k0 * yf);
+    cam = { k: k1, x: mx - (sx - W / 2) / k1, y: my - (sy - H * 0.56) / (k1 * yf) };
+    draw();
+  }, { passive: false });
+  node.addEventListener("pointerdown", e => { dragStart = { x: e.clientX, y: e.clientY, cam: { ...cam }, node }; dragged = false; });
+  node.addEventListener("click", e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
+  node.addEventListener("dblclick", () => { cam = { ...home }; draw(); });
+}
+
+function draw() {
+  const path = pathGen();
+  svg.solidG.selectAll(":scope > g").each(function () {
+    const key = this.dataset.key, sd = solids.find(s => s.key === key), h = elev[key] || 0;
+    const outline = path(sd.outline);
+    d3.select(this).selectAll(".sides path").attr("d", outline).attr("transform", d => `translate(0,${-h * (d.i - 1) / LAYERS})`);
+    d3.select(this).selectAll(".tops path").attr("d", path).attr("transform", `translate(0,${-h})`);
+    d3.select(this).select(".shine").attr("d", outline).attr("transform", `translate(0,${-h})`);
+  });
+  const h = svg.spec.mode === "drill" ? (elev.drill || 0) : null;
+  svg.marks.attr("transform", d => {
+    const [x, y] = project([d.lng, d.lat]);
+    return `translate(${x},${y - (h != null ? h : (elev[d.county] || 0))})`;
+  });
+  positionLabels();
+}
+
+/* ---------- 地圖標籤 ---------- */
+let labelData = [];
+function renderLabels() {
+  const L = document.getElementById("labels");
+  const spec = svg.spec;
+  if (spec.mode === "overview") {
+    labelData = COUNTIES.filter(c => state.region === "all" || state.region === c).map(c => {
+      const a = agg(DATA.stores.filter(s => s.county === c));
+      return { key: c, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct">${fmtP(a.share)}</div><div class="sub">台啤排面佔有率・${a.n} 家${a.missing ? `（${a.missing} 家未填）` : ""}</div>`, cls: "region-label" };
+    });
+  } else {
+    const st = scope();
+    labelData = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill).map(f => {
+      const n = st.filter(s => s.town === f.properties.TOWNNAME).length;
+      return { key: f.properties.TOWNNAME, at: d3.geoCentroid(f), html: f.properties.TOWNNAME.replace(/[區鎮鄉市]$/, "") + (n ? ` <span style="color:var(--accent)">${n}</span>` : ""), cls: "town-label" + (n ? " has" : "") };
+    });
+  }
+  L.innerHTML = labelData.map((d, i) => `<div class="${d.cls}" data-i="${i}">${d.html}</div>`).join("");
+  positionLabels();
+}
+function positionLabels() {
+  const els = document.querySelectorAll("#labels > div");
+  els.forEach(el => {
+    const d = labelData[+el.dataset.i]; if (!d) return;
+    const [x, y] = project(d.at);
+    const h = svg.spec.mode === "drill" ? (elev.drill || 0) : (elev[d.key] || 0);
+    el.style.left = x + "px"; el.style.top = (y - h - (svg.spec.mode === "overview" ? 8 : 0)) + "px";
+  });
+}
+function renderLegend(mode) {
+  document.getElementById("legend").innerHTML = `
+    <div class="row">區塊顏色＝台啤佔有率</div>
+    <div class="row"><span>20%</span><span class="bar" style="background:linear-gradient(90deg,${d3.color(css("--land-top")).darker(.3)},${d3.color(css("--land-top-2")).brighter(.2)})"></span><span>80%</span></div>
+    ${mode === "drill" ? `<div class="row"><span class="dot" style="background:var(--ttl)"></span>台啤過半 <span class="dot" style="background:var(--comp);margin-left:8px"></span>競品過半 <span class="dot" style="border:2px solid var(--accent);margin-left:8px"></span>A 級店 <span class="dot" style="border:1.5px dashed #fff;margin-left:8px"></span>競品未填</div><div class="row">圓點大小＝冰箱總排面數</div>` : ""}`;
+}
+function updateHead() {
+  const t = document.getElementById("mapTitle"), p = document.getElementById("mapHint"), b = document.getElementById("backBtn");
+  if (state.drill) {
+    t.textContent = SHORT[state.drill] + (state.town ? "・" + state.town : "");
+    p.textContent = "滑鼠移到店家圓點可預覽照片，點擊看完整資料；點行政區可篩選";
+    b.style.display = "inline-block";
+    b.textContent = state.town ? `← 返回${SHORT[state.drill]}全區` : "← 返回中彰投";
+  } else {
+    t.textContent = state.region === "all" ? "中彰投" : SHORT[state.region];
+    p.textContent = state.region === "all" ? "點擊地圖上的縣市區塊，展開店家分布" : `點擊${SHORT[state.region]}區塊，展開店家地圖`;
+    b.style.display = state.region === "all" ? "none" : "inline-block";
+    b.textContent = "← 返回中彰投";
+  }
+}
+
+/* ---------- 互動 ---------- */
+function drillTo(county) {
+  state.drill = county; state.region = county; state.town = null;
+  document.getElementById("region").value = county;
+  buildScene(true); renderPanel();
+}
+document.getElementById("region").addEventListener("change", e => {
+  state.region = e.target.value; state.drill = null; state.town = null;
+  buildScene(true); renderPanel();
+});
+document.getElementById("backBtn").addEventListener("click", () => {
+  if (state.town) state.town = null;
+  else { state.drill = null; state.region = "all"; document.getElementById("region").value = "all"; }
+  buildScene(true); renderPanel();
+});
+
+/* ---------- Tooltip ---------- */
+const tip = document.getElementById("tip");
+function placeTip(e) {
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 16, y = e.clientY + 16;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 16;
+  if (y + r.height > innerHeight - 8) y = Math.max(8, innerHeight - r.height - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.classList.remove("show"); }
+function shareBlock(a, label = "") {
+  const m = a.missing ? `<div class="warn">${a.missing} 家競品排面未填，未計入</div>` : "";
+  if (isNaN(a.share)) return `<div class="share"><span style="color:var(--ttl)">台啤 ${a.ttl}${label}</span><span style="color:var(--muted)">競品排面未填</span></div>`;
+  return m + `<div class="share"><span style="color:var(--ttl)">台啤 ${a.ttl}${label}・${fmtP(a.share)}</span><span style="color:var(--muted)">競品 ${a.comp}${label}</span></div>
+  <div class="mini"><i style="width:${(a.share || 0) * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i></div>`;
+}
+let tipKey = null;
+function showStoreTip(e, s) {
+  if (tipKey !== s.id) {
+    tipKey = s.id;
+    const ph = (s.photos.display || s.photos.store || s.photos.promo || s.photos.activity || [])[0];
+    tip.innerHTML = `<div class="ph" style="${ph ? `background-image:url('${ph}')` : ""}">${ph ? "" : "無照片"}</div>
+      <div class="bd"><div class="tt">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}</div>
+      <div class="meta">${esc(s.type)}・${esc(s.town)}・${esc(s.sales)}・${esc(s.visit)}</div>
+      ${s.compFacings == null ? `<div class="share"><span style="color:var(--ttl)">台啤 ${s.ttlFacings} 排</span><span style="color:var(--muted)">競品排面未填</span></div>` : shareBlock({ ttl: s.ttlFacings, comp: s.compFacings, share: s.share }, " 排")}
+      ${s.precision === "door" ? "" : `<div class="warn">定位精度：${s.precision === "street" ? "路段" : "行政區（約略位置）"}</div>`}</div>`;
+  }
+  tip.classList.add("show"); placeTip(e);
+}
+function showCountyTip(e, f) {
+  const c = f.properties.COUNTYNAME, a = agg(DATA.stores.filter(s => s.county === c));
+  tipKey = "c" + c;
+  tip.innerHTML = `<div class="bd"><div class="tt">${SHORT[c]}</div><div class="meta">${a.n} 家店・A 級 ${a.a} 家・點擊展開店家地圖</div>${shareBlock(a, " 排")}</div>`;
+  tip.classList.add("show"); placeTip(e);
+}
+function showTownTip(e, f) {
+  const t = f.properties.TOWNNAME, a = agg(DATA.stores.filter(s => s.county === state.drill && s.town === t));
+  tipKey = "t" + t;
+  tip.innerHTML = `<div class="bd"><div class="tt">${t}</div>${a.n ? `<div class="meta">${a.n} 家店・點擊篩選</div>${shareBlock(a, " 排")}` : `<div class="meta">尚無問卷資料</div>`}</div>`;
+  tip.classList.add("show"); placeTip(e);
+}
+
+/* ---------- 店家詳細 ---------- */
+const modal = document.getElementById("modal"), lb = document.getElementById("lightbox");
+function openStore(s) {
+  hideTip();
+  const gal = Object.keys(PHOTO_LABEL).filter(k => s.photos[k]?.length).map(k =>
+    `<h4>${PHOTO_LABEL[k]}</h4><div class="imgs">${s.photos[k].map(p => `<img src="${p}" loading="lazy" alt="${PHOTO_LABEL[k]}">`).join("")}</div>`).join("");
+  document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>
+    <h2>${s.grade ? `<span class="grade ${s.grade}">${s.grade}級</span>` : ""}${esc(s.name)}</h2>
+    <div class="meta">${esc(s.type)}・${esc(s.address)}${s.phone ? "・" + esc(s.phone) : ""}</div>
+    <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・拜訪 ${esc(s.visit)}</div>
+    <div class="mgrid">
+      <div class="kpi"><div class="k">台啤排面佔有率</div><div class="v" style="color:var(--ttl)">${fmtP(s.share)}</div></div>
+      <div class="kpi"><div class="k">台啤 / 競品排面</div><div class="v">${s.ttlFacings} / ${s.compFacings ?? "未填"}</div></div>
+      <div class="kpi"><div class="k">黃金層 台啤 / 競品</div><div class="v">${s.ttlGold} / ${s.compGold ?? "未填"}</div></div>
+      <div class="kpi"><div class="k">座位數・冰箱(單/雙/三門)</div><div class="v">${s.seats}・${s.fridges.join("/")}</div></div>
+    </div>
+    <div class="items"><b>台啤陳列：</b>${s.ttlItems.map(i => `<span class="tag ttl">${esc(i)}</span>`).join("") || "—"}<br>
+    <b>競品陳列：</b>${s.compItems.map(i => `<span class="tag">${esc(i)}</span>`).join("") || "—"}
+    ${s.note ? `<br><b>回報事項：</b>${esc(s.note)}` : ""}</div>
+    <div class="gallery">${gal || '<p class="meta">此筆問卷沒有照片</p>'}</div>`;
+  modal.classList.add("show");
+}
+modal.addEventListener("click", e => {
+  if (e.target === modal || e.target.closest(".mclose")) modal.classList.remove("show");
+  if (e.target.tagName === "IMG") { lb.querySelector("img").src = e.target.src; lb.classList.add("show"); }
+});
+lb.addEventListener("click", () => lb.classList.remove("show"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classList.contains("show") ? lb.classList.remove("show") : modal.classList.remove("show"); } });
+
+/* ---------- 右側面板 ---------- */
+function renderPanel() {
+  const st = scope(), a = agg(st);
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  document.getElementById("scopeName").textContent = (c ? SHORT[c] : "中彰投") + (state.town ? "・" + state.town : "") + "・冰箱排面佔有率";
+  document.getElementById("scopeCount").textContent = `${a.n} 家`;
+  document.getElementById("ttlPct").textContent = isNaN(a.share) ? "–" : (a.share * 100).toFixed(1) + "%";
+  document.getElementById("ttlShare").textContent = fmtP(a.share);
+  document.getElementById("compShare").textContent = isNaN(a.share) ? "–" : fmtP(1 - a.share);
+  document.getElementById("ttlN").textContent = `${a.ttl.toLocaleString()} 排`;
+  document.getElementById("compN").textContent = `${a.comp.toLocaleString()} 排`;
+  document.getElementById("kStores").textContent = a.n;
+  document.getElementById("kA").textContent = a.a;
+  document.getElementById("kGold").textContent = fmtP(a.gold);
+  document.getElementById("kWin").textContent = a.valid ? Math.round(a.win / a.valid * 100) + "%" : "–";
+  const miss = document.getElementById("missNote");
+  const missOffices = d3.rollups(st.filter(s => s.compFacings == null), v => v.length, s => s.office).map(([o, n]) => `${o} ${n} 家`).join("、");
+  miss.classList.toggle("show", a.missing > 0);
+  miss.innerHTML = a.missing ? `⚠ ${a.missing} 家問卷「競品啤酒總排面數」未填（${esc(missOffices)}），不列入佔有率；佔有率依其餘 ${a.valid} 家計算。` : "";
+
+  // donut
+  const dn = d3.select("#donut").html("").append("g").attr("transform", "translate(75,75)");
+  const arc = d3.arc().innerRadius(52).outerRadius(70).cornerRadius(3).padAngle(.02);
+  const pie = d3.pie().sort(null)([a.ttl, a.comp]);
+  dn.append("circle").attr("r", 61).attr("fill", "none").attr("stroke", "rgba(255,255,255,.06)").attr("stroke-width", 18);
+  dn.selectAll("path").data(pie).join("path").attr("fill", (d, i) => i ? css("--comp") : css("--ttl"))
+    .transition().duration(700).attrTween("d", d => { const i = d3.interpolate({ startAngle: 0, endAngle: 0 }, d); return t => arc(i(t)); });
+
+  // 分區
+  let groups;
+  if (state.drill || c) {
+    document.getElementById("breakTitle").textContent = "各行政區佔有率（點擊篩選）";
+    groups = d3.groups(DATA.stores.filter(s => s.county === c), s => s.town).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
+  } else {
+    document.getElementById("breakTitle").textContent = "各區佔有率（點擊展開）";
+    groups = COUNTIES.map(k => ({ k, label: SHORT[k], ...agg(DATA.stores.filter(s => s.county === k)) }));
+  }
+  document.getElementById("breakdown").innerHTML = groups.map(g => `
+    <div class="hbar click" data-k="${esc(g.k)}" style="${state.town && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
+      <span class="track"><i class="t" style="width:${(g.share || 0) * 100}%"></i><i class="c" style="flex:1"></i></span>
+      <span class="val">${isNaN(g.share) ? "未填" : Math.round(g.share * 100) + "%"}</span></div>`).join("");
+
+  // 店型
+  const types = d3.groups(st, s => s.type).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
+  document.getElementById("byType").innerHTML = types.map(g => `
+    <div class="hbar"><span class="name" title="${esc(g.k)}">${esc(g.k)} <span class="cnt">${g.n}</span></span>
+      <span class="track"><i class="t" style="width:${(g.share || 0) * 100}%"></i><i class="c" style="flex:1"></i></span>
+      <span class="val">${isNaN(g.share) ? "未填" : Math.round(g.share * 100) + "%"}</span></div>`).join("") || '<div class="meta">無資料</div>';
+
+  // 競品鋪貨率
+  const brands = d3.rollups(st.flatMap(s => s.compItems), v => v.length, d => d).sort((x, y) => y[1] - x[1]).slice(0, 8);
+  document.getElementById("presence").innerHTML = brands.map(([b, n]) => `
+    <div class="pres"><span>${esc(b)}</span><span class="track"><i class="fill" style="display:block;width:${n / st.length * 100}%"></i></span><span class="val">${Math.round(n / st.length * 100)}%</span></div>`).join("") || '<div class="meta">無資料</div>';
+
+  // 清單
+  const sv = s => isNaN(s.share) ? null : s.share;
+  const sorted = [...st].sort(state.sort === "facings" ? (x, y) => (y.ttlFacings + (y.compFacings || 0)) - (x.ttlFacings + (x.compFacings || 0))
+    : (x, y) => sv(x) == null ? 1 : sv(y) == null ? -1 : state.sort === "low" ? sv(x) - sv(y) : sv(y) - sv(x));
+  document.getElementById("listCount").textContent = `${st.length} 家`;
+  document.getElementById("storeList").innerHTML = sorted.map(s => `
+    <div class="srow" data-id="${esc(s.id)}"><span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}</small></span>
+      <span class="mini"><i style="width:${(s.share || 0) * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i></span>
+      <span class="pct">${isNaN(s.share) ? '<small style="color:var(--muted);font-weight:400">未填</small>' : fmtP(s.share).replace(".0%", "%")}</span></div>`).join("");
+}
+document.getElementById("breakdown").addEventListener("click", e => {
+  const r = e.target.closest(".hbar"); if (!r) return;
+  const k = r.dataset.k;
+  if (COUNTIES.includes(k)) drillTo(k);
+  else {
+    if (!state.drill) { state.drill = state.region; }
+    state.town = state.town === k ? null : k;
+    buildScene(!camTarget); renderPanel();
+  }
+});
+document.querySelector(".list-tools").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.sort = b.dataset.sort;
+  document.querySelectorAll(".list-tools .chip").forEach(c => c.classList.toggle("on", c === b));
+  renderPanel();
+});
+document.getElementById("storeList").addEventListener("click", e => {
+  const r = e.target.closest(".srow"); if (!r) return;
+  const s = DATA.stores.find(x => x.id === r.dataset.id);
+  if (s) openStore(s);
+});
+document.getElementById("storeList").addEventListener("mouseover", e => {
+  const r = e.target.closest(".srow");
+  if (!svg) return;
+  svg.marks.selectAll("circle").attr("filter", null);
+  if (r) svg.marks.filter(d => d.id === r.dataset.id).raise().selectAll("circle").attr("filter", "url(#glow)");
+});
+</script>
+</body>
+</html>

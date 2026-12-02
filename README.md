@@ -1,0 +1,28 @@
+# 台啤餐飲通路戰情網頁
+
+網址（開啟 GitHub Pages 後）：`https://tba930044.github.io/ttl-warroom/`
+
+## 功能
+- 立體台灣地圖：下拉選單切換 全區（中彰投）／台中區／彰化區／南投區，即時顯示台啤與競品的冰箱排面佔有率
+- 點縣市區塊 → 展開成行政區地圖，依門牌位置標出問卷店家；滑鼠移到店家可預覽照片，點擊看完整資料與所有照片
+- 滾輪縮放、拖曳平移、雙擊重設視角；點行政區或右側長條可篩選
+- 配色主題：經典台啤／金牌啤酒／18天生啤酒／金牌ONE啤酒（會記住上次的選擇）
+- 佔有率 = 台啤啤酒總排面數 ÷（台啤 + 競品啤酒總排面數）。競品排面「未填」的問卷不列入計算，畫面上會標註
+
+## 資料更新
+`.github/workflows/warroom-update.yml` 在 **週一～週五 23:30（台灣時間）** 自動執行：
+1. `scripts/fetch_ubm.py` 登入業務王、下載問卷 134 的 Excel
+2. `scripts/build_data.py` 轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
+3. 有變動就自動 commit，GitHub Pages 隨即更新
+
+### 首次設定
+1. Settings → Pages → Source 選 `Deploy from a branch`，Branch `main` / `(root)`
+2. Settings → Secrets and variables → Actions → **Secrets** 新增：`UBM_COMPANY`（公司名稱）、`UBM_ACCOUNT`、`UBM_PASSWORD`
+3. （選用）同頁 **Variables** 新增 `UBM_DATE_FROM`（拜訪起始日，預設 2026-11-20）、`UBM_EXPORT_TEXT`（匯出按鈕文字）
+4. Actions → 「戰情網頁資料更新」→ Run workflow 先手動跑一次確認
+
+### 手動備案
+把業務王匯出的 `.xlsx` 上傳到 `inbox/`（GitHub 網頁 Add file → Upload files），會自動更新網頁並刪除該檔。
+
+### 修正店家位置
+`data/geocode_cache.json` 中把該地址改成 `{"lat": 24.1, "lng": 120.6, "precision": "manual"}`，之後不會再被覆蓋。

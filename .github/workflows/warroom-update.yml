@@ -1,0 +1,63 @@
+name: 戰情網頁資料更新
+
+on:
+  schedule:
+    # 台灣時間 週一～週五 23:30（= UTC 15:30）；GitHub 排程可能延遲數分鐘
+    - cron: "30 15 * * 1-5"
+  workflow_dispatch: {}
+  push:
+    # 手動備案：把業務王匯出的 Excel 上傳到 inbox/ 就會自動更新
+    paths: ["inbox/*.xlsx"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: warroom-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 安裝套件
+        run: pip install openpyxl pillow requests playwright
+
+      - name: 取得 Excel（inbox 上傳 或 自動抓業務王）
+        id: src
+        env:
+          UBM_COMPANY: ${{ secrets.UBM_COMPANY }}
+          UBM_ACCOUNT: ${{ secrets.UBM_ACCOUNT }}
+          UBM_PASSWORD: ${{ secrets.UBM_PASSWORD }}
+          UBM_DATE_FROM: ${{ vars.UBM_DATE_FROM }}
+          UBM_EXPORT_TEXT: ${{ vars.UBM_EXPORT_TEXT }}
+        run: |
+          f=$(ls -t inbox/*.xlsx 2>/dev/null | head -1 || true)
+          if [ -n "$f" ]; then
+            echo "使用上傳的檔案 $f"
+            echo "file=$f" >> "$GITHUB_OUTPUT"
+          else
+            python -m playwright install --with-deps chromium
+            python scripts/fetch_ubm.py "$RUNNER_TEMP/ubm.xlsx"
+            echo "file=$RUNNER_TEMP/ubm.xlsx" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 轉成網頁資料
+        run: python scripts/build_data.py "${{ steps.src.outputs.file }}"
+
+      - name: 提交更新
+        run: |
+          git rm -q --cached --ignore-unmatch inbox/*.xlsx || true
+          rm -f inbox/*.xlsx
+          git config user.name "warroom-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A data photos inbox
+          if git diff --cached --quiet; then echo "資料無變動"; exit 0; fi
+          git commit -m "戰情資料更新 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+          git push
