@@ -161,8 +161,16 @@ def download_export(page, out_path):
     cands.sort(key=lambda c: (c[1]["text"].lstrip("+＋ ").strip() != "匯出", not c[1]["visible"]))
     for i, (el, d) in enumerate(cands):
         print(f"嘗試 [{i}] {d['text'] or d['href']}")
-        href = d["href"]
+        href = el.get_attribute("href") or ""  # 完整連結（d["href"] 只是截短的顯示用）
         if href and not href.startswith(("#", "javascript")):
+            print("   連結：", href)
+            if "daterange" not in href:
+                # 匯出連結沒帶日期 → 補上目前搜尋條件
+                dr = page.locator("input[name=daterange]")
+                if dr.count():
+                    from urllib.parse import quote_plus
+                    href += ("&" if "?" in href else "?") + "daterange=" + quote_plus(dr.first.input_value())
+                    print("   補上日期：", href[-40:])
             url = href if href.startswith("http") else BASE + (href if href.startswith("/") else "/" + href)
             try:
                 if save_response(page.request.get(url, timeout=300_000), out_path):

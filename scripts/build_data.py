@@ -33,9 +33,52 @@ CACHE_FILE = DATA / "geocode_cache.json"
 TW = timezone(timedelta(hours=8))
 
 # 照片欄位（0-based column index → 類別）
-PHOTO_COLS = {49: "display", 50: "promo", 51: "store", 52: "activity"}
-TTL_ITEMS_COLS = range(19, 31)   # 0.6L金牌 … 0.33L台罐
-COMP_ITEMS_COLS = range(31, 41)  # 海尼根 … 虎牌冰釀
+PHOTO_KEYS = {"陳列排面": "display", "廣宣佈置": "promo", "店況照": "store", "活動辦理": "activity"}
+
+
+class Cols:
+    """依表頭文字找欄位（不依賴固定欄位位置）"""
+
+    def __init__(self, rows):
+        self.hr = next((i for i, r in enumerate(rows[:15]) if any(norm(c) == "店家地址" for c in r if c)), None)
+        if self.hr is None:
+            raise SystemExit("找不到表頭（含「店家地址」的列），匯出檔格式不符")
+        self.main = [norm(c) for c in rows[self.hr]]
+        nxt = rows[self.hr + 1] if self.hr + 1 < len(rows) else []
+        has_sub = any("總排面數" in norm(c) for c in nxt if c)
+        self.sub = [norm(c) for c in nxt] if has_sub else self.main
+        self.data_start = self.hr + (2 if has_sub else 1)
+        w = max(len(self.main), len(self.sub))
+        self.main += [""] * (w - len(self.main))
+        self.sub += [""] * (w - len(self.sub))
+        # 主表頭為合併儲存格時，往右延伸群組名稱
+        self.group, g = [], ""
+        for c in self.main:
+            g = c or g
+            self.group.append(g)
+
+    def find(self, *names, sub=False, start=0, required=True):
+        hdr = self.sub if sub else self.main
+        for n in names:
+            for i in range(start, len(hdr)):
+                if hdr[i] == n:
+                    return i
+        for n in names:
+            for i in range(start, len(hdr)):
+                if n in hdr[i]:
+                    return i
+        if required:
+            raise SystemExit(f"找不到欄位：{names}")
+        return None
+
+    def group_cols(self, group_name):
+        return [i for i, g in enumerate(self.group) if group_name in g and self.sub[i]]
+
+    def describe(self):
+        print(f"表頭列 {self.hr + 1}，資料從第 {self.data_start + 1} 列開始")
+        print("主表頭：", [(i, c) for i, c in enumerate(self.main) if c])
+        if self.sub is not self.main:
+            print("子表頭：", [(i, c) for i, c in enumerate(self.sub) if c])
 
 
 def norm(s):
@@ -191,24 +234,54 @@ def main(xlsx_path):
     wb = openpyxl.load_workbook(xlsx_path, read_only=True)
     ws = wb.worksheets[0]
     rows = list(ws.iter_rows(values_only=True))
-    h1, h2 = rows[0], rows[1]
-    ttl_names = [h2[i] for i in TTL_ITEMS_COLS]
-    comp_names = [h2[i] for i in COMP_ITEMS_COLS]
+    C = Cols(rows)
+    C.describe()
+    ci = {
+        "name": C.find("店家"), "code": C.find("店家代碼"), "addr": C.find("店家地址"),
+        "phone": C.find("店家電話", required=False), "area": C.find("店家區域", required=False),
+        "office": C.find("營業所/課", "營業所", required=False), "sales": C.find("業務員", required=False),
+        "visit": C.find("月份", "打卡時間", "回報時間", required=False),
+        "type0": C.find("店家型態", required=False),
+        "ttlF": C.find("本公司啤酒總排面數", sub=True), "compF": C.find("競品啤酒總排面數", sub=True),
+        "ttlG": C.find("本公司黃金格數", sub=True, required=False), "compG": C.find("競品啤酒黃金格數", sub=True, required=False),
+        "seats": C.find("店內總座位數", sub=True, required=False),
+        "f1": C.find("單門冰箱", sub=True, required=False), "f2": C.find("雙門冰箱", sub=True, required=False),
+        "f3": C.find("三門冰箱", sub=True, required=False),
+        "note": C.find("其他回報事項", sub=True, required=False),
+    }
+    # 店家型態（細項）在子表頭；沒有就用主表頭那欄
+    t_sub = [i for i, c in enumerate(C.sub) if c == "店家型態" and C.sub is not C.main]
+    ci["type"] = t_sub[0] if t_sub else ci["type0"]
+    ttl_cols = C.group_cols("TTL陳列")
+    comp_cols = C.group_cols("競品陳列")
+    photo_cols = {}
+    for key, cat in PHOTO_KEYS.items():
+        i = C.find(key, sub=True, required=False)
+        if i is not None:
+            photo_cols[i] = cat
+    print("欄位對應：", ci, "| 台啤品項", len(ttl_cols), "| 競品品項", len(comp_cols), "| 照片欄", photo_cols)
+
     images = extract_images(xlsx_path)
+    from collections import Counter
+    print("照片：", sum(len(v) for v in images.values()), "張；所在欄位", dict(Counter(c for (_, c) in images)))
     geo = Geocoder()
+
+    def g(r, k):
+        i = ci.get(k)
+        return r[i] if i is not None and i < len(r) else None
 
     stores = []
     used_photos = set()
-    for ridx, r in enumerate(rows[2:], start=2):
-        if not r or not r[5]:
+    for ridx, r in enumerate(rows[C.data_start:], start=C.data_start):
+        if not r or not g(r, "name"):
             continue
-        raw_name = norm(r[5])
+        raw_name = norm(g(r, "name"))
         gm = re.match(r"^\(([A-Z])級\)\s*(.*)$", raw_name)
         grade, name = (gm.group(1), gm.group(2)) if gm else ("", raw_name)
-        county, town, rest = parse_addr(r[11])
-        loc = geo.locate(r[11], county, town, rest) if county else {"precision": "town"}
+        county, town, rest = parse_addr(g(r, "addr"))
+        loc = geo.locate(g(r, "addr"), county, town, rest) if county else {"precision": "town"}
         photos = {}
-        for col, cat in PHOTO_COLS.items():
+        for col, cat in photo_cols.items():
             for blob in images.get((ridx, col), []):
                 try:
                     path = save_photo(blob)
@@ -217,29 +290,30 @@ def main(xlsx_path):
                     continue
                 used_photos.add(path)
                 photos.setdefault(cat, []).append(path)
+        cf, cg = g(r, "compF"), g(r, "compG")
         stores.append({
-            "id": norm(r[6]) or f"row{ridx}",
+            "id": norm(g(r, "code")) or f"row{ridx}",
             "name": name,
             "grade": grade,
-            "address": norm(r[11]),
+            "address": norm(g(r, "addr")),
             "county": county or "",
             "town": town or "",
-            "type": norm(r[18]) or norm(r[3]),
-            "phone": norm(r[10]),
-            "area": norm(r[12]),
-            "office": norm(r[15]),
-            "sales": norm(r[14]).split("-")[0],
-            "visit": norm(r[2]),
-            "ttlFacings": num(r[46]),
+            "type": norm(g(r, "type")) or norm(g(r, "type0")),
+            "phone": norm(g(r, "phone")),
+            "area": norm(g(r, "area")),
+            "office": norm(g(r, "office")),
+            "sales": norm(g(r, "sales")).split("-")[0],
+            "visit": norm(g(r, "visit"))[:10],
+            "ttlFacings": num(g(r, "ttlF")),
             # 空白 = 未填（不是 0），前端不列入佔有率計算
-            "compFacings": None if r[47] in (None, "") else num(r[47]),
-            "ttlGold": num(r[44]),
-            "compGold": None if r[45] in (None, "") else num(r[45]),
-            "seats": num(r[48]),
-            "fridges": [num(r[41]), num(r[42]), num(r[43])],
-            "ttlItems": [n for i, n in zip(TTL_ITEMS_COLS, ttl_names) if r[i]],
-            "compItems": [n for i, n in zip(COMP_ITEMS_COLS, comp_names) if r[i]],
-            "note": norm(r[53]) if len(r) > 53 else "",
+            "compFacings": None if cf in (None, "") else num(cf),
+            "ttlGold": num(g(r, "ttlG")),
+            "compGold": None if cg in (None, "") else num(cg),
+            "seats": num(g(r, "seats")),
+            "fridges": [num(g(r, "f1")), num(g(r, "f2")), num(g(r, "f3"))],
+            "ttlItems": [C.sub[i] for i in ttl_cols if i < len(r) and r[i]],
+            "compItems": [C.sub[i] for i in comp_cols if i < len(r) and r[i]],
+            "note": norm(g(r, "note")),
             "photos": photos,
             "lat": loc.get("lat"),
             "lng": loc.get("lng"),
