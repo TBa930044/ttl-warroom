@@ -69,4 +69,5 @@ jobs:
           git add -A data photos inbox
           if git diff --cached --quiet; then echo "資料無變動"; exit 0; fi
           git commit -m "戰情資料更新 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+          git pull --rebase
           git push
