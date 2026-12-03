@@ -110,8 +110,22 @@ def parse_addr(addr):
     a = re.sub(r"^\d{3,6}", "", a)  # 郵遞區號
     m = ADDR_RE.match(a)
     if not m:
-        return None, None, a
+        m2 = re.match(r"^(..[市縣])(.*)$", a)  # 地址漏寫鄉鎮區 → 先留縣市，行政區之後用地圖查
+        return (m2.group(1), None, m2.group(2)) if m2 else (None, None, a)
     return m["county"], m["town"], m["rest"]
+
+
+def county_towns():
+    """{縣市: [鄉鎮區,...]}，取自 geo/towns-10t.json"""
+    try:
+        t = json.loads((ROOT / "geo" / "towns-10t.json").read_text("utf-8"))
+    except Exception:
+        return {}
+    out = {}
+    for g in t["objects"]["towns"]["geometries"]:
+        pr = g.get("properties", {})
+        out.setdefault(pr.get("COUNTYNAME"), []).append(pr.get("TOWNNAME"))
+    return out
 
 
 def street_variants(county, town, rest):
@@ -184,6 +198,32 @@ class Geocoder:
             # 查過但找不到：記下來，避免每天重查
             self.cache[key] = {"precision": "town"}
         return {"precision": "town"}
+
+    def find_town(self, addr, county, towns):
+        """地址漏寫鄉鎮區：用整串地址查地圖，從結果判斷所屬行政區"""
+        key = "town?" + norm(addr)
+        if key in self.cache:
+            return self.cache[key]
+        hit = {}
+        if self.online:
+            wait = 1.1 - (time.time() - self.last)
+            if wait > 0:
+                time.sleep(wait)
+            self.last = time.time()
+            try:
+                r = self.session.get("https://nominatim.openstreetmap.org/search", timeout=20, params={
+                    "q": norm(addr), "format": "json", "limit": 1, "countrycodes": "tw",
+                    "accept-language": "zh-TW", "addressdetails": 1})
+                js = r.json()
+                if js:
+                    name = js[0].get("display_name", "")
+                    town = next((t for t in towns if t and t in name), None)
+                    if town:
+                        hit = {"town": town, "lat": float(js[0]["lat"]), "lng": float(js[0]["lon"]), "precision": "street"}
+            except Exception as e:
+                print("  find_town 失敗:", e)
+        self.cache[key] = hit
+        return hit
 
     def save(self):
         CACHE_FILE.write_text(json.dumps(self.cache, ensure_ascii=False, indent=1), "utf-8")
@@ -268,6 +308,7 @@ def main(xlsx_path):
     from collections import Counter
     print("照片：", sum(len(v) for v in images.values()), "張；所在欄位", dict(Counter(c for (_, c) in images)))
     geo = Geocoder()
+    towns_of = county_towns()
 
     def g(r, k):
         i = ci.get(k)
@@ -282,7 +323,13 @@ def main(xlsx_path):
         gm = re.match(r"^\(([A-Z])級\)\s*(.*)$", raw_name)
         grade, name = (gm.group(1), gm.group(2)) if gm else ("", raw_name)
         county, town, rest = parse_addr(g(r, "addr"))
-        loc = geo.locate(g(r, "addr"), county, town, rest) if county else {"precision": "town"}
+        if county and not town:
+            loc = geo.find_town(g(r, "addr"), county, towns_of.get(county, []))
+            town = loc.get("town")
+            if not town:
+                county, loc = None, {"precision": "town"}
+        else:
+            loc = geo.locate(g(r, "addr"), county, town, rest) if county else {"precision": "town"}
         photos = {}
         for col, cat in photo_cols.items():
             for blob in images.get((ridx, col), []):
