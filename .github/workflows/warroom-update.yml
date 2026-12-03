@@ -32,9 +32,9 @@ jobs:
       - name: 取得 Excel（inbox 上傳 或 自動抓業務王）
         id: src
         env:
-          UBM_COMPANY: ${{ secrets.UBM_COMPANY }}
-          UBM_ACCOUNT: ${{ secrets.UBM_ACCOUNT }}
-          UBM_PASSWORD: ${{ secrets.UBM_PASSWORD }}
+          UBM_COMPANY: ${{ secrets.UBM_COMPANY || vars.UBM_COMPANY }}
+          UBM_ACCOUNT: ${{ secrets.UBM_ACCOUNT || vars.UBM_ACCOUNT }}
+          UBM_PASSWORD: ${{ secrets.UBM_PASSWORD || vars.UBM_PASSWORD }}
           UBM_DATE_FROM: ${{ vars.UBM_DATE_FROM }}
           UBM_EXPORT_TEXT: ${{ vars.UBM_EXPORT_TEXT }}
         run: |
