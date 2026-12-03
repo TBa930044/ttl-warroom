@@ -466,7 +466,7 @@ Promise.all([
   placeStores();
   const r = DATA.range || [];
   document.getElementById("meta").innerHTML =
-    `<span class="live" title="週一至週五 08:00–22:00 每 2 小時自動更新"><i></i>自動更新</span>資料更新 ${DATA.updated}<span class="sm-hide">　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}</span>`;
+    `<span class="live" title="週一至週五 08:17–22:17 每 2 小時自動更新"><i></i>自動更新</span>資料更新 ${DATA.updated}<span class="sm-hide">　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}</span>`;
   document.getElementById("foot").textContent =
     `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的資料與照片呈現。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();

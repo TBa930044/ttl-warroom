@@ -398,6 +398,11 @@ def main(xlsx_path):
             # 舊資料沒有拜訪識別：同一天的紀錄視為已計入
             n_recs = {r for r in n_recs if r.split("|")[0] != o.get("visit")}
         all_recs = o_recs | n_recs
+        # 舊版資料（2026-11-20～12-03 首次匯入）只記了次數（legacyN）：重抓到該期間的實際紀錄時，用實際紀錄取代佔位，避免重複計算
+        legacy = sorted(r for r in all_recs if r.startswith("legacy"))
+        real_in_range = [r for r in n_recs - o_recs if "2026-11-20" <= r.split("|")[0] <= "2026-12-03"]
+        for r in legacy[:len(real_in_range)]:
+            all_recs.discard(r)
         if o is None:
             added += 1
         elif (s["visit"], s["_ts"]) >= (o.get("visit", ""), o.get("ts", "")):
