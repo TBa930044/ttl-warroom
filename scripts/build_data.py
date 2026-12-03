@@ -13,6 +13,7 @@ import hashlib
 import io
 import json
 import math
+import os
 import re
 import sys
 import time
@@ -253,6 +254,13 @@ def main(xlsx_path):
         if k not in latest or s["visit"] >= latest[k]["visit"]:
             latest[k] = s
     stores = list(latest.values())
+
+    # 安全檢查：店家數比現有資料少太多 → 多半是匯出檔格式不對，不覆蓋網頁
+    old_file = DATA / "stores.json"
+    if old_file.exists() and not os.environ.get("FORCE_UPDATE"):
+        old_n = len(json.loads(old_file.read_text("utf-8")).get("stores", []))
+        if old_n and len(stores) < old_n * 0.6:
+            sys.exit(f"⚠ 新檔只解析出 {len(stores)} 家（現有 {old_n} 家），疑似格式不符，本次不更新網頁")
 
     # 清掉不再使用的舊照片（若這次匯出檔沒有任何照片，就保留舊照片避免誤刪）
     if not images:
