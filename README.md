@@ -11,14 +11,14 @@
 
 ## 資料更新
 `.github/workflows/warroom-update.yml` 在 **週一～週五 08:00～22:00（台灣時間）每 2 小時** 自動執行：
-1. `scripts/fetch_ubm.py` 登入業務王、下載問卷 134 的 Excel
-2. `scripts/build_data.py` 轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
+1. `scripts/fetch_ubm.py` 登入業務王，下載問卷 134 **當天**的 Excel（要補抓多天時，設定 Variables `UBM_DATE_FROM` 起始日，抓完再刪掉）
+2. `scripts/build_data.py` 與現有資料**合併**：同一家店以最新一筆問卷（含照片）為準，沒被拜訪的店保留；轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
 3. 有變動就自動 commit，GitHub Pages 隨即更新
 
 ### 首次設定
 1. Settings → Pages → Source 選 `Deploy from a branch`，Branch `main` / `(root)`
 2. Settings → Secrets and variables → Actions → **Secrets** 新增：`UBM_ACCOUNT`（帳號）、`UBM_PASSWORD`（密碼）
-3. （選用）同頁 **Variables** 新增 `UBM_DATE_FROM`（拜訪起始日，預設 2026-11-20）、`UBM_EXPORT_TEXT`（匯出按鈕文字）
+3. （選用）同頁 **Variables** 新增 `UBM_DATE_FROM`（拜訪起始日，預設今天）、`UBM_EXPORT_TEXT`（匯出按鈕文字）
 4. Actions → 「戰情網頁資料更新」→ Run workflow 先手動跑一次確認
 
 ### 手動備案

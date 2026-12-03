@@ -6,7 +6,7 @@
     UBM_PASSWORD  密碼
 選用：
     UBM_COMPANY   公司名稱（ttl.unidyna.com 會自動帶入，通常不需要）
-    UBM_DATE_FROM 拜訪起始日（預設 2026-11-20），迄日自動為今天
+    UBM_DATE_FROM 拜訪起始日（預設今天；要補抓多天時再設定），迄日自動為今天
     UBM_EXPORT_TEXT 匯出按鈕上的文字（預設自動找「匯出 / Excel / 下載」）
 
 用法：python scripts/fetch_ubm.py 輸出檔.xlsx
@@ -248,8 +248,8 @@ def main(out_path):
     company, account, pwd = (os.environ.get(k, "") for k in ("UBM_COMPANY", "UBM_ACCOUNT", "UBM_PASSWORD"))
     if not (account and pwd):
         sys.exit("缺少 UBM_ACCOUNT / UBM_PASSWORD（請到 Settings → Secrets and variables → Actions 新增）")
-    date_from = os.environ.get("UBM_DATE_FROM") or "2026-11-20"
     date_to = datetime.now(TW).strftime("%Y-%m-%d")
+    date_from = os.environ.get("UBM_DATE_FROM") or date_to  # 預設只抓今天，與現有資料合併
 
     with sync_playwright() as p:
         browser = p.chromium.launch()

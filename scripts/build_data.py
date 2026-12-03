@@ -2,7 +2,8 @@
 """業務王問卷匯出 Excel → 戰情網頁資料 (data/stores.json + photos/*.jpg)
 
 用法：
-    python scripts/build_data.py 問卷匯出.xlsx
+    python scripts/build_data.py 問卷匯出.xlsx            # 與現有資料合併（同店以最新一筆為準）
+    python scripts/build_data.py 問卷匯出.xlsx --replace  # 整份重建
 
 - 讀取問卷欄位（店家、地址、型態、冰箱排面數…）
 - 抽出 Excel 內嵌照片，壓縮成 JPG 放到 photos/
@@ -31,6 +32,7 @@ DATA = ROOT / "data"
 PHOTOS = ROOT / "photos"
 CACHE_FILE = DATA / "geocode_cache.json"
 TW = timezone(timedelta(hours=8))
+REPLACE = "--replace" in sys.argv  # 整份重建（不與現有資料合併）
 
 # 照片欄位（0-based column index → 類別）
 PHOTO_KEYS = {"陳列排面": "display", "廣宣佈置": "promo", "店況照": "store", "活動辦理": "activity"}
@@ -293,7 +295,8 @@ def main(xlsx_path):
                 photos.setdefault(cat, []).append(path)
         cf, cg = g(r, "compF"), g(r, "compG")
         stores.append({
-            "id": norm(g(r, "code")) or f"row{ridx}",
+            # 沒有店家代碼時用店名＋地址當識別（不能用列號，每次匯出列號都不同）
+            "id": norm(g(r, "code")) or ("n:" + raw_name + "|" + norm(g(r, "addr"))),
             "name": name,
             "grade": grade,
             "address": norm(g(r, "addr")),
@@ -323,33 +326,56 @@ def main(xlsx_path):
         })
     geo.save()
 
-    # 同一店家多次拜訪 → 只用最新一筆（資料與照片都以最新為準）
-    latest, visits = {}, {}
+    # 這次檔案內：同一店家多筆 → 只留最新一筆，並記下每筆拜訪的識別（日期｜時間）
+    latest, recs = {}, {}
     for s in stores:
         k = s["id"]
-        visits[k] = visits.get(k, 0) + 1
+        recs.setdefault(k, set()).add(f'{s["visit"]}|{s["_ts"]}')
         if k not in latest or (s["visit"], s["_ts"]) >= (latest[k]["visit"], latest[k]["_ts"]):
             latest[k] = s
-    stores = list(latest.values())
-    for s in stores:
-        s["visits"] = visits[s["id"]]
-        s.pop("_ts", None)
+    new_stores = latest
+
+    # 與現有資料合併：新檔有的店 → 比較誰比較新（資料與照片整筆換成最新）；新檔沒有的店 → 保留
+    old_file = DATA / "stores.json"
+    old = json.loads(old_file.read_text("utf-8")) if old_file.exists() and not REPLACE else {}
+    merged = {s["id"]: s for s in old.get("stores", [])}
+    added = replaced = kept_old = 0
+    for k, s in new_stores.items():
+        o = merged.get(k)
+        o_recs = set(o.get("recs") or ([] if not o else [f"legacy{i}" for i in range(o.get("visits", 1))])) if o else set()
+        n_recs = recs[k]
+        if o and not o.get("recs"):
+            # 舊資料沒有拜訪識別：同一天的紀錄視為已計入
+            n_recs = {r for r in n_recs if r.split("|")[0] != o.get("visit")}
+        all_recs = o_recs | n_recs
+        if o is None:
+            added += 1
+        elif (s["visit"], s["_ts"]) >= (o.get("visit", ""), o.get("ts", "")):
+            replaced += 1
+        else:
+            kept_old += 1
+            s = o  # 現有資料比較新（例如重抓到舊檔），保留現有
+        s = dict(s)
+        s["ts"] = s.pop("_ts", s.get("ts", ""))
+        s["recs"] = sorted(all_recs)
+        s["visits"] = len(all_recs)
+        merged[k] = s
+    stores = list(merged.values())
+    print(f"合併：新增 {added} 家、更新 {replaced} 家、保留較新的現有資料 {kept_old} 家；合計 {len(stores)} 家")
 
     # 安全檢查：店家數比現有資料少太多 → 多半是匯出檔格式不對，不覆蓋網頁
-    old_file = DATA / "stores.json"
-    if old_file.exists() and not os.environ.get("FORCE_UPDATE"):
-        old_n = len(json.loads(old_file.read_text("utf-8")).get("stores", []))
-        if old_n and len(stores) < old_n * 0.6:
-            sys.exit(f"⚠ 新檔只解析出 {len(stores)} 家（現有 {old_n} 家），疑似格式不符，本次不更新網頁")
+    old_n = len(old.get("stores", []))
+    if old_n and len(stores) < old_n * 0.6 and not os.environ.get("FORCE_UPDATE"):
+        sys.exit(f"⚠ 只有 {len(stores)} 家（現有 {old_n} 家），疑似格式不符，本次不更新網頁")
 
-    # 清掉不再使用的舊照片（若這次匯出檔沒有任何照片，就保留舊照片避免誤刪）
-    if not images:
-        print("⚠ 匯出檔內沒有照片，保留既有照片")
-    for p in (PHOTOS.glob("*.jpg") if images else []):
-        if f"photos/{p.name}" not in used_photos:
+    # 清掉沒有任何店家使用的照片
+    used = {p for s in stores for ps in s.get("photos", {}).values() for p in ps}
+    for p in PHOTOS.glob("*.jpg"):
+        if f"photos/{p.name}" not in used:
             p.unlink()
+    used_photos = used
 
-    visits = sorted(s["visit"] for s in stores if s["visit"])
+    visits = sorted(s["visit"] for s in stores if s.get("visit"))
     out = {
         "updated": datetime.now(TW).strftime("%Y-%m-%d %H:%M"),
         "range": [visits[0], visits[-1]] if visits else [],
@@ -366,4 +392,4 @@ def main(xlsx_path):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    main(sys.argv[1])
+    main([a for a in sys.argv[1:] if not a.startswith("--")][0])
