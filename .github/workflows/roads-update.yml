@@ -2,7 +2,11 @@ name: 道路底圖更新
 
 # 從 OpenStreetMap 抓中彰投道路與鐵路（geo/roads-*.json），手動執行；道路變動不大，幾個月更新一次即可
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      tier:
+        description: "main = 主要道路與鐵路；minor = 巷弄（放大才顯示）；all = 兩者"
+        default: "all"
 
 permissions:
   contents: write
@@ -21,8 +25,12 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install requests
-      - name: 抓取道路
+      - name: 抓取主要道路
+        if: inputs.tier != 'minor'
         run: python scripts/build_roads.py
+      - name: 抓取巷弄
+        if: inputs.tier != 'main'
+        run: python scripts/build_roads.py --minor
       - name: 提交
         run: |
           git config user.name "warroom-bot"

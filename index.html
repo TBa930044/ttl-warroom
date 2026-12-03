@@ -6,7 +6,7 @@
 <title>台啤餐飲通路戰情</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <style>
@@ -21,6 +21,8 @@
   --land-top: #0b4f86; --land-top-2: #2fbf6e; --land-side: #052b4d; --land-dim: #0a223d; --land-edge: #cdd6de;
   --track: rgba(255, 255, 255, .08); --hover: rgba(255, 255, 255, .05);
   --halo: #000; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(255, 255, 255, .4);
+  --road-hwy: #ffc857; --road-major: rgba(255, 255, 255, .8); --road-minor: rgba(215, 232, 250, .42); --road-case: rgba(2, 16, 34, .6); --rail: #e6eef5;
+  --glass: rgba(8, 32, 60, .72); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 6, 16, .45); --grid-dot: rgba(160, 200, 240, .09);
 }
 /* 金牌啤酒：銀色罐身 ＋ 綠色主帶 #0b8e38 ＋ 紅色「金牌」#bd3a1c */
 [data-theme="gold"] {
@@ -32,6 +34,8 @@
   --land-top: #bfe0c8; --land-top-2: #0b8e38; --land-side: #0a5c27; --land-dim: #cfd7d9; --land-edge: #ffffff;
   --track: rgba(0, 0, 0, .07); --hover: rgba(0, 0, 0, .04);
   --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .1); --town-edge: rgba(255, 255, 255, .9);
+  --road-hwy: #f0a92e; --road-major: #ffffff; --road-minor: rgba(255, 255, 255, .82); --road-case: rgba(16, 60, 34, .3); --rail: #36443d;
+  --glass: rgba(255, 255, 255, .78); --shadow: rgba(24, 56, 38, .2); --vignette: rgba(120, 140, 130, .18); --grid-dot: rgba(11, 90, 40, .1);
 }
 /* 18天生啤酒（待提供產品圖後依罐身調整） */
 [data-theme="d18"] {
@@ -43,6 +47,8 @@
   --land-top: #1f7f78; --land-top-2: #4fd1b5; --land-side: #0b3f3d; --land-dim: #11303a; --land-edge: #ff8a3d;
   --track: rgba(255, 255, 255, .08); --hover: rgba(255, 255, 255, .05);
   --halo: #000; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(255, 255, 255, .4);
+  --road-hwy: #ffb36b; --road-major: rgba(255, 255, 255, .78); --road-minor: rgba(215, 250, 244, .4); --road-case: rgba(0, 20, 24, .6); --rail: #e8f5f2;
+  --glass: rgba(12, 42, 49, .74); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 10, 12, .45); --grid-dot: rgba(160, 230, 220, .08);
 }
 /* 金牌ONE啤酒：銀色罐身 ＋ 金色 ONE #c0850f ＋ 綠色字 #447a1c ＋ 紅星 #c8070b */
 [data-theme="one"] {
@@ -54,61 +60,91 @@
   --land-top: #ece0c2; --land-top-2: #c0850f; --land-side: #6e4e0c; --land-dim: #d4d4d9; --land-edge: #ffffff;
   --track: rgba(0, 0, 0, .07); --hover: rgba(0, 0, 0, .04);
   --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .1); --town-edge: rgba(255, 255, 255, .9);
+  --road-hwy: #e3a21a; --road-major: #ffffff; --road-minor: rgba(255, 255, 255, .82); --road-case: rgba(90, 64, 10, .3); --rail: #4a4636;
+  --glass: rgba(255, 255, 255, .78); --shadow: rgba(60, 50, 20, .18); --vignette: rgba(130, 125, 110, .18); --grid-dot: rgba(120, 90, 20, .1);
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  background: radial-gradient(1200px 700px at 30% 20%, var(--bg-glow), var(--bg) 70%) fixed, var(--bg);
+  background:
+    radial-gradient(900px 520px at 12% -8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%) fixed,
+    radial-gradient(1200px 760px at 70% 10%, var(--bg-glow), var(--bg) 72%) fixed, var(--bg);
   color: var(--text);
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   min-height: 100vh;
   transition: background .4s;
+  -webkit-font-smoothing: antialiased;
 }
+.num, .region-label .pct, .donut-center .big, .vs-item .v, .kpi .v, .hbar .val, .srow .pct { font-family: "Outfit", "Noto Sans TC", system-ui, sans-serif; letter-spacing: .01em; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 35%, transparent); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
 button, select { font: inherit; color: inherit; }
 
 /* ===== Header ===== */
 header {
   display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
-  padding: 14px 24px; border-bottom: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(0,0,0,.25), transparent);
+  padding: 14px 24px; border-bottom: 1px solid var(--line); position: relative;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-solid) 70%, transparent), transparent);
 }
+header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent) 20%, var(--ttl) 50%, var(--accent-2) 80%, transparent); opacity: .55; }
 .brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
 .brand-mark {
-  width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center;
+  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none;
   background: linear-gradient(145deg, var(--accent), var(--accent-2)); color: var(--on-accent);
-  font-weight: 900; font-size: 18px; box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  box-shadow: 0 8px 20px -6px var(--shadow), inset 0 1px 0 rgba(255,255,255,.35);
 }
-.brand h1 { font-size: 20px; margin: 0; font-weight: 900; letter-spacing: .06em; }
-.brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.brand-mark svg { width: 24px; height: 24px; }
+.live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--ttl);
+  background: color-mix(in srgb, var(--ttl) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ttl) 35%, transparent);
+  padding: 1px 8px 1px 7px; border-radius: 999px; margin-right: 8px; vertical-align: 1px; }
+.live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ttl); box-shadow: 0 0 0 0 var(--ttl); animation: pulse 2s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ttl) 70%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.brand h1 { font-size: 20px; margin: 0; font-weight: 900; letter-spacing: .08em; }
+.brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
 .controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .ctl-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
 select.region {
   appearance: none; background: var(--panel-solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23aaa' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
-  border: 1px solid var(--line); border-radius: 10px; padding: 8px 36px 8px 14px; font-weight: 700; font-size: 15px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 12px; padding: 8px 36px 8px 14px; font-weight: 700; font-size: 15px; cursor: pointer;
+  box-shadow: 0 6px 16px -10px var(--shadow); transition: border-color .2s;
 }
+select.region:hover, select.region:focus { border-color: var(--accent); outline: none; }
 .themes { display: flex; gap: 4px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
 .themes button {
   border: 0; background: transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px;
   display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap;
 }
 .themes button.on { background: var(--track); color: var(--text); font-weight: 700; }
+.themes button:not(.on) span.t { display: none; }
+.themes button:not(.on):hover { background: var(--hover); }
 .swatch { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
 
 /* ===== Layout ===== */
 main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px 24px 24px; }
-.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(8px); }
-.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 160px); min-height: 560px; overflow: hidden; }
+.card {
+  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 4%, transparent), transparent 160px), var(--panel);
+  border: 1px solid var(--line); border-radius: 18px; backdrop-filter: blur(10px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, white 7%, transparent), 0 24px 48px -28px var(--shadow);
+}
+.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 120px); min-height: 560px; overflow: hidden;
+  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.4px), linear-gradient(180deg, color-mix(in srgb, var(--text) 3%, transparent), transparent 200px);
+  background-size: 22px 22px, auto; background-color: var(--panel); }
+.map-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; border-radius: inherit;
+  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, var(--vignette)); }
 #map { position: absolute; inset: 0; }
 #map svg { width: 100%; height: 100%; display: block; }
 #labels { position: absolute; inset: 0; pointer-events: none; }
 .map-head { position: absolute; left: 18px; top: 16px; z-index: 3; pointer-events: none; }
-.map-head h2 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: .04em; }
-.map-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.map-head h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: .06em; text-shadow: 0 2px 12px var(--shadow); }
+.map-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-shadow: 0 0 4px var(--halo), 0 0 8px var(--halo); }
 .zoomhint { font-size: 11px !important; opacity: .7; }
 .zoom-btns { position: absolute; right: 14px; top: 14px; z-index: 4; display: flex; flex-direction: column; gap: 6px; }
-.zoom-btns button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-solid); cursor: pointer; font-size: 16px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
-.zoom-btns button:hover { border-color: var(--accent); }
+.zoom-btns { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 4px; gap: 2px !important; backdrop-filter: blur(12px); box-shadow: 0 10px 24px -12px var(--shadow); }
+.zoom-btns button { width: 34px; height: 34px; border-radius: 10px; border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; transition: background .15s; }
+.zoom-btns button:hover { background: var(--track); color: var(--accent); }
 #map svg { touch-action: pan-y; }
 .region-label.compact { padding: 4px 9px 5px; border-radius: 9px; }
 .region-label.compact b { display: inline; font-size: 12px; margin-right: 4px; }
@@ -117,73 +153,90 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; pa
 .region-label.moved::after { display: none; }
 .town-label.hidden { visibility: hidden; }
 .back-btn {
-  pointer-events: auto; margin-top: 10px; border: 1px solid var(--line); background: var(--panel-solid);
-  border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 13px; display: none;
+  pointer-events: auto; margin-top: 10px; border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(10px);
+  border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 13px; display: none; box-shadow: 0 8px 18px -10px var(--shadow); transition: border-color .2s, color .2s;
 }
-.back-btn:hover { border-color: var(--accent); }
-.legend { position: absolute; left: 18px; bottom: 16px; z-index: 3; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
-.legend .bar { width: 180px; height: 8px; border-radius: 4px; }
-.legend .row { display: flex; align-items: center; gap: 8px; }
+.back-btn:hover { border-color: var(--accent); color: var(--accent); }
+.legend { position: absolute; left: 16px; bottom: 14px; z-index: 3; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(12px); box-shadow: 0 10px 24px -14px var(--shadow); }
+.legend .road { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; box-shadow: 0 0 0 1px var(--road-case); }
+.legend .bar { width: 160px; height: 8px; border-radius: 4px; }
+.legend .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; column-gap: 12px; }
 .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .attr { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: var(--muted); opacity: .7; z-index: 3; }
 
 .region-label {
   position: absolute; transform: translate(-50%, -100%); text-align: center; pointer-events: none;
-  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 6px 12px 7px;
-  box-shadow: 0 10px 24px rgba(0,0,0,.45); white-space: nowrap; transition: opacity .3s;
+  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 7px 14px 9px;
+  box-shadow: 0 14px 30px -12px var(--shadow), inset 0 1px 0 color-mix(in srgb, white 10%, transparent); white-space: nowrap; transition: opacity .3s;
+  backdrop-filter: blur(12px) saturate(1.3);
 }
+.region-label .mbar { display: flex; height: 4px; border-radius: 2px; overflow: hidden; margin: 5px auto 3px; width: 100%; min-width: 120px; background: var(--comp); }
+.region-label .mbar i { background: var(--ttl); }
+.region-label.compact .mbar { display: none; }
 .region-label::after {
   content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg);
-  background: var(--panel-solid); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  background: var(--glass); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px);
 }
 .region-label b { display: block; font-size: 15px; letter-spacing: .05em; }
-.region-label .pct { font-size: 22px; font-weight: 900; color: var(--ttl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.region-label .pct { font-size: 26px; font-weight: 800; color: var(--ttl); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .region-label .sub { font-size: 11px; color: var(--muted); }
 .town-label { position: absolute; transform: translate(-50%, -50%); font-size: 11px; color: var(--text); text-shadow: 0 1px 3px var(--halo), 0 0 6px var(--halo); pointer-events: none; white-space: nowrap; opacity: .85; }
 .town-label.has { font-weight: 700; }
+.road-label { position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); font-size: 10.5px; color: var(--text); white-space: nowrap; pointer-events: none;
+  text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); opacity: .82; letter-spacing: .04em; }
+.road-label.shield { transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; color: #3a2600; text-shadow: none; opacity: 1;
+  background: var(--road-hwy); border-radius: 5px; padding: 1px 5px; box-shadow: 0 2px 6px rgba(0,0,0,.3); letter-spacing: 0; }
 
 /* ===== Side panel ===== */
 .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .section { padding: 16px 18px; }
-.section h3 { margin: 0 0 12px; font-size: 14px; color: var(--muted); font-weight: 500; letter-spacing: .08em; display: flex; justify-content: space-between; align-items: baseline; }
-.section h3 small { font-size: 11px; }
+.section h3 { margin: 0 0 14px; font-size: 14px; color: var(--text); font-weight: 700; letter-spacing: .08em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.section h3 > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
+.section h3 > span:first-child::before { content: ""; width: 4px; height: 14px; border-radius: 2px; background: linear-gradient(var(--ttl), var(--accent)); }
+.section h3 small { font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: .02em; }
 .share-hero { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
 .donut-wrap { position: relative; width: 150px; height: 150px; }
 .donut-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
-.donut-center .big { font-size: 27px; font-weight: 900; color: var(--ttl); line-height: 1; font-variant-numeric: tabular-nums; }
+.donut-center .big { font-size: 30px; font-weight: 800; color: var(--ttl); line-height: 1; font-variant-numeric: tabular-nums; }
 .donut-center .cap { font-size: 11px; color: var(--muted); margin-top: 4px; }
 .vs { display: flex; flex-direction: column; gap: 10px; }
-.vs-item { border-left: 4px solid; padding: 2px 0 2px 10px; }
+.vs-item { border-left: 4px solid; padding: 2px 0 2px 12px; border-radius: 2px; }
 .vs-item .k { font-size: 12px; color: var(--muted); }
-.vs-item .v { font-size: 26px; font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.15; }
+.vs-item .v { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
 .vs-item .n { font-size: 12px; color: var(--muted); }
 .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-.kpi { background: var(--hover); border-radius: 10px; padding: 8px 10px; }
+.kpi { background: linear-gradient(180deg, var(--track), var(--hover)); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 12px; padding: 9px 11px; }
 .kpi .k { font-size: 11px; color: var(--muted); }
-.kpi .v { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.kpi .v { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
 .warnbox { display: none; margin-top: 12px; font-size: 12px; line-height: 1.5; border: 1px solid var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 10px; padding: 8px 10px; }
 .warnbox.show { display: block; }
 .def { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
 
-.hbar { display: grid; grid-template-columns: 96px 1fr 44px; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 7px; cursor: default; }
+.hbar { display: grid; grid-template-columns: 104px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; padding: 4px 6px; margin: 0 -6px 2px; border-radius: 8px; cursor: default; }
+.hbar.click:hover { background: var(--hover); }
 .hbar.click { cursor: pointer; }
 .hbar.click:hover .name { color: var(--accent); }
 .hbar .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hbar .track { display: flex; height: 14px; border-radius: 4px; overflow: hidden; background: var(--track); }
-.hbar .t { background: var(--ttl); }
-.hbar .c { background: var(--comp); }
+.hbar .track { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--track); gap: 2px; }
+.hbar .t { background: linear-gradient(90deg, color-mix(in srgb, var(--ttl) 75%, black), var(--ttl)); border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
+.hbar .c { background: color-mix(in srgb, var(--comp) 70%, transparent); border-radius: 999px; }
 .hbar .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
 .hbar .cnt { font-size: 10px; color: var(--muted); font-weight: 400; }
 .pres { display: grid; grid-template-columns: 76px 1fr 40px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 6px; }
 .pres .track { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
-.pres .fill { height: 100%; background: var(--comp); border-radius: 4px; }
+.pres .fill { height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--comp) 60%, transparent), var(--comp)); border-radius: 4px; }
 .pres .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
 
 .list-tools { display: flex; gap: 6px; margin-bottom: 10px; }
 .chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--muted); }
-.chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
-.store-list { max-height: 360px; overflow: auto; margin: 0 -6px; }
-.srow { display: grid; grid-template-columns: 1fr 64px 46px; gap: 8px; align-items: center; padding: 7px 6px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+.chip { transition: all .15s; }
+.chip:hover { color: var(--text); border-color: var(--accent); }
+.chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; box-shadow: 0 6px 14px -8px var(--accent); }
+.store-list { max-height: 420px; overflow: auto; margin: 0 -6px; }
+.srow { display: grid; grid-template-columns: 40px 1fr 60px 48px; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer; font-size: 13px; transition: background .15s; }
+.srow .th { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--track); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+.srow .nm small { display: block; margin: 1px 0 0 !important; font-size: 11px; }
 .srow:hover { background: var(--hover); }
 .srow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .srow .nm small { color: var(--muted); margin-left: 6px; }
@@ -195,22 +248,25 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; pa
 /* ===== Tooltip ===== */
 #tip {
   position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .15s;
-  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 14px; width: 280px; overflow: hidden;
-  box-shadow: 0 18px 40px rgba(0,0,0,.55);
+  background: var(--glass); border: 1px solid var(--line); border-radius: 16px; width: 290px; overflow: hidden;
+  box-shadow: 0 24px 48px -16px var(--shadow), inset 0 1px 0 color-mix(in srgb, white 10%, transparent);
+  backdrop-filter: blur(16px) saturate(1.4); transform: translateY(4px); transition: opacity .15s, transform .15s;
 }
+#tip.show { transform: none; }
 #tip.show { opacity: 1; }
-#tip .ph { width: 100%; height: 170px; background: var(--track) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12px; }
+#tip .ph { height: 168px; margin: 8px 8px 0; border-radius: 11px; background: var(--track) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12px; box-shadow: inset 0 -40px 40px -30px rgba(0,0,0,.35); }
 #tip .bd { padding: 10px 12px 12px; }
 #tip .tt { font-weight: 900; font-size: 15px; }
 #tip .meta { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
 #tip .share { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-#tip .mini { height: 8px; }
+#tip .mini { height: 8px; border-radius: 999px; gap: 2px; }
+#tip .mini i { border-radius: 999px; }
 #tip .warn { font-size: 11px; color: var(--accent); margin-top: 6px; }
 
 /* ===== Modal ===== */
-#modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.6); display: none; place-items: center; padding: 16px; }
+#modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); display: none; place-items: center; padding: 16px; }
 #modal.show { display: grid; }
-.mbox { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 18px; width: min(920px, 100%); max-height: 90vh; overflow: auto; padding: 20px 22px; position: relative; }
+.mbox { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.6); width: min(920px, 100%); max-height: 90vh; overflow: auto; padding: 20px 22px; position: relative; }
 .mclose { position: absolute; right: 14px; top: 12px; border: 0; background: var(--track); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 18px; }
 .mbox h2 { margin: 0 40px 4px 0; font-size: 22px; }
 .mbox .meta { color: var(--muted); font-size: 13px; }
@@ -220,13 +276,18 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; pa
 .tag.ttl { background: color-mix(in srgb, var(--ttl) 25%, transparent); }
 .gallery h4 { font-size: 13px; color: var(--muted); margin: 16px 0 8px; font-weight: 500; }
 .gallery .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
-.gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 10px; cursor: zoom-in; background: var(--track); }
+.gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; cursor: zoom-in; background: var(--track); transition: transform .2s, box-shadow .2s; }
+.gallery img:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -12px var(--shadow); }
 #lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.9); display: none; place-items: center; cursor: zoom-out; padding: 16px; }
 #lightbox.show { display: grid; }
 #lightbox img { max-width: 100%; max-height: 92vh; border-radius: 8px; }
 
-footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
-.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); }
+footer { padding: 4px 24px 24px; font-size: 11px; color: var(--muted); line-height: 1.7; opacity: .85; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); letter-spacing: .1em; }
+.loading::before { content: ""; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--track); border-top-color: var(--ttl); animation: spin 1s linear infinite; position: absolute; margin-top: -54px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.mk circle.head { transition: transform .18s; transform-box: fill-box; transform-origin: center; }
+.mk:hover circle.head { transform: scale(1.35); }
 
 @media (max-width: 1100px) {
   main { grid-template-columns: 1fr; }
@@ -261,7 +322,7 @@ footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
 <body>
 <header>
   <div class="brand">
-    <div class="brand-mark">台</div>
+    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h10v10.5A2.5 2.5 0 0 1 12.5 21h-5A2.5 2.5 0 0 1 5 18.5z"/><path d="M15 10.5h1.8a2.2 2.2 0 0 1 2.2 2.2v2.6a2.2 2.2 0 0 1-2.2 2.2H15"/><path d="M5 8a2.6 2.6 0 0 1 2.4-3.4A3 3 0 0 1 12.6 4 2.4 2.4 0 0 1 15 6.6V8"/><path d="M8.5 11.5v6M11.5 11.5v6"/></svg></div>
     <div>
       <h1>台啤餐飲通路戰情</h1>
       <p id="meta">載入中…</p>
@@ -287,6 +348,7 @@ footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
   <section class="card map-card">
     <div id="map"><div class="loading">地圖載入中…</div></div>
     <div id="labels"></div>
+    <div id="roadLabels" style="position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden"></div>
     <div class="map-head">
       <h2 id="mapTitle">中彰投</h2>
       <p id="mapHint">點擊地圖上的縣市區塊，展開店家分布</p>
@@ -295,7 +357,7 @@ footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
     </div>
     <div class="legend" id="legend"></div>
     <div class="zoom-btns"><button id="zIn" aria-label="放大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zHome" aria-label="重設視角">⟲</button></div>
-    <div class="attr">地圖 © 內政部國土測繪中心 · 定位 © OpenStreetMap contributors</div>
+    <div class="attr">地圖 © 內政部國土測繪中心 · 道路與定位 © OpenStreetMap contributors</div>
   </section>
 
   <aside class="side">
@@ -402,9 +464,9 @@ Promise.all([
   placeStores();
   const r = DATA.range || [];
   document.getElementById("meta").innerHTML =
-    `資料更新 ${DATA.updated}　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}<span class="sm-hide">　自動更新：週一至週五 08:00–22:00 每 2 小時</span>`;
+    `<span class="live" title="週一至週五 08:00–22:00 每 2 小時自動更新"><i></i>自動更新</span>資料更新 ${DATA.updated}<span class="sm-hide">　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}</span>`;
   document.getElementById("foot").textContent =
-    `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的資料與照片呈現。地圖 © 內政部國土測繪中心；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
+    `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的資料與照片呈現。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();
   window.addEventListener("resize", () => { buildScene(); });
 }).catch(err => {
@@ -509,6 +571,13 @@ function buildScene(animate = false) {
   const shade = defs.append("linearGradient").attr("id", "topShade").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1);
   shade.append("stop").attr("offset", 0).attr("stop-color", "#fff").attr("stop-opacity", .10);
   shade.append("stop").attr("offset", 1).attr("stop-color", "#000").attr("stop-opacity", .12);
+  defs.append("filter").attr("id", "softShadow").attr("x", "-20%").attr("y", "-20%").attr("width", "140%").attr("height", "140%")
+    .append("feGaussianBlur").attr("stdDeviation", 14);
+  [["gT", css("--ttl")], ["gC", css("--comp")]].forEach(([id, c]) => {
+    const g = defs.append("radialGradient").attr("id", id).attr("cx", "35%").attr("cy", "30%").attr("r", "75%");
+    g.append("stop").attr("offset", 0).attr("stop-color", d3.color(c).brighter(0.6));
+    g.append("stop").attr("offset", 1).attr("stop-color", d3.color(c).darker(0.25));
+  });
 
   // 背景：全台灣（平面）
   const ctx = root.append("g").attr("class", "ctx");
@@ -517,6 +586,9 @@ function buildScene(animate = false) {
     .style("cursor", d => COUNTIES.includes(d.properties.COUNTYNAME) ? "pointer" : null)
     .on("click", (e, d) => { if (COUNTIES.includes(d.properties.COUNTYNAME)) drillTo(d.properties.COUNTYNAME); });
 
+  // 立體區塊下方的柔和陰影（總覽）
+  const shadowG = root.append("g").attr("class", "shadows").attr("pointer-events", "none");
+  if (spec.mode === "overview") shadowG.selectAll("path").data(solids).join("path").attr("fill", css("--shadow")).attr("filter", "url(#softShadow)").attr("opacity", .9);
   const solidG = root.append("g");
   const topC = d3.color(css("--land-top")), top2 = d3.color(css("--land-top-2")), side = d3.color(css("--land-side"));
   const shareColor = d3.scaleLinear().domain([0.2, 0.8]).range([topC.darker(0.3), top2.brighter(0.2)]).clamp(true).interpolate(d3.interpolateRgb);
@@ -550,6 +622,7 @@ function buildScene(animate = false) {
         if (spec.mode === "drill") { state.town = state.town === d.properties.TOWNNAME ? null : d.properties.TOWNNAME; buildScene(); renderPanel(); }
         else drillTo(d.properties.COUNTYNAME);
       });
+    if (spec.mode === "drill") g.append("g").attr("class", "roads").attr("pointer-events", "none");
     g.append("path").attr("class", "shine").attr("fill", "url(#topShade)").attr("pointer-events", "none");
     if (state.region === sd.key || (spec.mode === "drill")) g.select(".tops").attr("filter", null);
   });
@@ -562,11 +635,11 @@ function buildScene(animate = false) {
   const STEM = narrow() ? 10 : 16;
   const marks = markG.selectAll("g").data(pinData.filter(s => s.lat != null), s => s.id).join("g").attr("class", "mk");
   if (spec.mode === "drill") {
-    marks.append("ellipse").attr("rx", 5).attr("ry", 2).attr("fill", "rgba(0,0,0,.45)");
+    marks.append("ellipse").attr("rx", 5).attr("ry", 2).attr("fill", "rgba(0,0,0,.4)");
     marks.append("line").attr("y1", 0).attr("y2", -STEM).attr("stroke", css("--muted")).attr("stroke-width", 1.4);
-    marks.append("circle").attr("cy", d => -STEM - rScale(d.ttlFacings + (d.compFacings || 0)))
+    marks.append("circle").attr("class", "head").attr("cy", d => -STEM - rScale(d.ttlFacings + (d.compFacings || 0)))
       .attr("r", d => rScale(d.ttlFacings + (d.compFacings || 0)))
-      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? ttlC : compC).attr("stroke", d => d.grade === "A" ? acc : "#fff").attr("stroke-width", d => d.grade === "A" ? 2.4 : 1.2)
+      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? "url(#gT)" : "url(#gC)").attr("stroke", d => d.grade === "A" ? acc : "#fff").attr("stroke-width", d => d.grade === "A" ? 2.4 : 1.4)
       .attr("stroke-dasharray", d => isNaN(d.share) ? "2 2" : null)
       .style("cursor", "pointer")
       .on("mouseenter mousemove", (e, d) => showStoreTip(e, d)).on("mouseleave", hideTip)
@@ -575,7 +648,9 @@ function buildScene(animate = false) {
     marks.append("circle").attr("r", 2.2).attr("fill", d => d.share >= 0.5 ? ttlC : css("--text")).attr("opacity", .75).attr("pointer-events", "none");
   }
 
-  svg = { root, solidG, marks, spec };
+  svg = { root, solidG, shadowG, marks, spec };
+  if (spec.mode === "drill") { loadRoads(state.drill); buildRoadLayer(); }
+  document.getElementById("roadLabels").innerHTML = "";
   enableZoom(root, target);
   // 鏡頭動畫
   if (timer) timer.stop();
@@ -645,12 +720,135 @@ function draw() {
     d3.select(this).selectAll(".tops path").attr("d", path).attr("transform", `translate(0,${-h})`);
     d3.select(this).select(".shine").attr("d", outline).attr("transform", `translate(0,${-h})`);
   });
+  svg.shadowG.selectAll("path").attr("d", d => path(d.outline)).attr("transform", d => `translate(0,${12 + (elev[d.key] || 0) * .3})`);
+  if (svg.spec.mode === "drill") drawRoads();
   const h = svg.spec.mode === "drill" ? (elev.drill || 0) : null;
   svg.marks.attr("transform", d => {
     const [x, y] = project([d.lng, d.lat]);
     return `translate(${x},${y - (h != null ? h : (elev[d.county] || 0))})`;
   });
   positionLabels();
+  if (svg.spec.mode === "drill") placeRoadLabels();
+}
+
+/* ---------- 道路底圖（OpenStreetMap，依縮放程度顯示不同等級） ---------- */
+const ROAD_FILE = { "台中市": "taichung", "彰化縣": "changhua", "南投縣": "nantou" };
+// c 等級：0 國道 1 省道/快速 2 主要 3 次要 4 一般 5 鄉間 8 高鐵 9 台鐵；min = 每公里幾像素以上才顯示
+const ROAD_STYLE = [
+  { c: 6, col: "--road-minor", w: .55, min: 75, op: .55 },
+  { c: 5, col: "--road-minor", w: .6, min: 55, op: .7 },
+  { c: 4, col: "--road-minor", w: .85, min: 26 },
+  { c: 3, col: "--road-minor", w: 1.15, min: 13, op: 1 },
+  { c: 9, col: "--rail", w: 1.1, min: 0, dash: "6 4", op: .75 },
+  { c: 8, col: "--rail", w: 1.5, min: 0, dash: "10 3", op: .85 },
+  { c: 2, col: "--road-major", w: 1.35, min: 0, cased: true, op: .9 },
+  { c: 1, col: "--road-major", w: 2.1, min: 0, cased: true },
+  { c: 0, col: "--road-hwy", w: 2.7, min: 0, cased: true },
+];
+const RS = Object.fromEntries(ROAD_STYLE.map(r => [r.c, r]));
+const LABEL_MIN = { 0: 9, 1: 16, 2: 24, 3: 42, 4: 75, 5: 120, 6: 170 };
+const MINOR_AT = 60;  // 每公里像素數達此值才載入巷弄
+const ROADS = {}, roadReq = {};
+function loadRoads(county, minor = false) {
+  const key = county + (minor ? "-minor" : "");
+  if (ROADS[key] || roadReq[key] || !ROAD_FILE[county]) return;
+  roadReq[key] = fetch(`geo/roads-${ROAD_FILE[county]}${minor ? "-minor" : ""}.json`).then(r => r.ok ? r.json() : null).then(js => {
+    if (!js) return;
+    const [ox, oy] = js.o, S = js.s;
+    ROADS[key] = js.w.map(w => {
+      const n = (w.length - 2) / 2, xy = new Float64Array(n * 2);
+      let x = w[2], y = w[3], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < n; i++) {
+        if (i) { x += w[2 + i * 2]; y += w[3 + i * 2]; }
+        const [mx, my] = merc([ox + x / S, oy + y / S]);
+        xy[i * 2] = mx; xy[i * 2 + 1] = my;
+        if (mx < x0) x0 = mx; if (mx > x1) x1 = mx; if (my < y0) y0 = my; if (my > y1) y1 = my;
+      }
+      return { c: w[0], name: w[1] >= 0 ? js.n[w[1]] : "", xy, b: [x0, y0, x1, y1] };
+    });
+    if (svg && svg.spec.mode === "drill" && state.drill === county) { buildRoadLayer(); draw(); }
+  }).catch(() => {});
+}
+function buildRoadLayer() {
+  const g = svg.solidG.select(".roads");
+  if (g.empty()) return;
+  g.html("");
+  if (!ROADS[state.drill]) return;
+  // 先畫一般道路與鐵路，再畫主要道路的外框，最後畫主要道路本體（交會處較乾淨）
+  const order = [6, 5, 4, 3, 9, 8];
+  order.forEach(c => g.append("path").attr("data-c", c).attr("class", "rd"));
+  [2, 1, 0].forEach(c => g.append("path").attr("data-c", c).attr("class", "rd-case"));
+  [2, 1, 0].forEach(c => g.append("path").attr("data-c", c).attr("class", "rd"));
+  g.selectAll("path").attr("fill", "none").attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
+  g.selectAll("path.rd").each(function () { const st = RS[this.dataset.c]; d3.select(this).attr("stroke", css(st.col)).attr("stroke-opacity", st.op ?? 1).attr("stroke-dasharray", st.dash || null); });
+  g.selectAll("path.rd-case").attr("stroke", css("--road-case"));
+}
+function unTilt(sx, sy) {
+  const y3p = sy - CY(), dxp = sx - W / 2, sT = Math.sin(TILT), cT = Math.cos(TILT);
+  const dy = y3p * FOCAL / (cT * FOCAL + y3p * sT), p = FOCAL / (FOCAL - dy * sT);
+  return [cam.x + dxp / p / cam.k, cam.y + dy / cam.k];
+}
+let roadCands = [];
+function drawRoads() {
+  const g = svg.solidG.select(".roads"), base = ROADS[state.drill];
+  roadCands = [];
+  if (g.empty() || !base) return;
+  if (cam.k / 5820 >= MINOR_AT) loadRoads(state.drill, true);
+  const R = ROADS[state.drill + "-minor"] && cam.k / 5820 >= RS[6].min ? base.concat(ROADS[state.drill + "-minor"]) : base;
+  const h = elev.drill || 0, m = 60;
+  const cs = [[-m, -m], [W + m, -m], [-m, H + m], [W + m, H + m]].map(([x, y]) => unTilt(x, y + h));
+  const vb = [d3.min(cs, c => c[0]), d3.min(cs, c => c[1]), d3.max(cs, c => c[0]), d3.max(cs, c => c[1])];
+  const pxkm = cam.k / 5820, wf = Math.max(.8, Math.min(2.6, Math.pow(pxkm / 10, .38)));
+  const ds = {};
+  for (const r of R) {
+    const st = RS[r.c];
+    if (!st || pxkm < st.min) continue;
+    if (r.b[2] < vb[0] || r.b[0] > vb[2] || r.b[3] < vb[1] || r.b[1] > vb[3]) continue;
+    const xy = r.xy, n = xy.length / 2, lab = r.name && pxkm >= (LABEL_MIN[r.c] ?? 1e9);
+    let d = "", lx = -1e9, ly = -1e9;
+    const on = lab ? [] : null;
+    for (let i = 0; i < n; i++) {
+      const [sx, sy] = tiltPoint(xy[i * 2], xy[i * 2 + 1]);
+      if (i && i < n - 1 && Math.abs(sx - lx) + Math.abs(sy - ly) < 1.4) continue;
+      d += (i ? "L" : "M") + sx.toFixed(1) + " " + sy.toFixed(1);
+      lx = sx; ly = sy;
+      if (on && sx > 30 && sx < W - 30 && sy - h > 30 && sy - h < H - 30) on.push(sx, sy - h);
+    }
+    ds[r.c] = (ds[r.c] || "") + d;
+    if (on && on.length >= 4) roadCands.push({ r, on });
+  }
+  g.attr("transform", `translate(0,${-h})`);
+  g.selectAll("path").each(function () {
+    const c = +this.dataset.c, st = RS[c], isCase = this.classList.contains("rd-case");
+    d3.select(this).attr("d", ds[c] || null).attr("stroke-width", (st.w + (isCase ? 1.6 : 0)) * wf);
+  });
+}
+/* 道路名稱：沿道路方向擺放，避開行政區名稱與彼此 */
+function placeRoadLabels() {
+  const box = document.getElementById("roadLabels");
+  if (!roadCands.length) { box.innerHTML = ""; return; }
+  const mr = document.getElementById("map").getBoundingClientRect();
+  const ui = [...document.querySelectorAll(".map-head > *, .zoom-btns, #legend")].map(e => e.getBoundingClientRect()).filter(r => r.width);
+  const taken = [...placedLabels, ...ui].map(r => ({ l: r.left - mr.left - 4, r: r.right - mr.left + 4, t: r.top - mr.top - 4, b: r.bottom - mr.top + 4 }));
+  const seen = {}, out = [];
+  roadCands.sort((a, b) => a.r.c - b.r.c || b.on.length - a.on.length);
+  for (const { r, on } of roadCands) {
+    if (out.length > 45) break;
+    const k = Math.floor(on.length / 4) * 2, x = on[k], y = on[k + 1];
+    const x2 = on[Math.min(on.length - 2, k + 2)], y2 = on[Math.min(on.length - 1, k + 3)];
+    const x0 = on[Math.max(0, k - 2)], y0 = on[Math.max(1, k - 1)];
+    let a = Math.atan2(y2 - y0, x2 - x0) * 180 / Math.PI;
+    if (a > 90) a -= 180; if (a < -90) a += 180;
+    const shield = r.c === 0, txt = shield ? r.name.replace(/高速公路$/, "高").replace(/^國道/, "國") : r.name;
+    if ((seen[txt] || []).some(p => Math.hypot(p[0] - x, p[1] - y) < 320)) continue;
+    const wpx = txt.length * (shield ? 10.5 : 11) + 10, hpx = 15, rad = shield ? 0 : a * Math.PI / 180;
+    const bw = Math.abs(Math.cos(rad)) * wpx + Math.abs(Math.sin(rad)) * hpx, bh = Math.abs(Math.sin(rad)) * wpx + Math.abs(Math.cos(rad)) * hpx;
+    const bb = { l: x - bw / 2, r: x + bw / 2, t: y - bh / 2, b: y + bh / 2 };
+    if (taken.some(o => bb.l < o.r && bb.r > o.l && bb.t < o.b && bb.b > o.t)) continue;
+    taken.push(bb); (seen[txt] = seen[txt] || []).push([x, y]);
+    out.push(`<div class="road-label${shield ? " shield" : ""}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--a:${a.toFixed(0)}deg">${esc(txt)}</div>`);
+  }
+  box.innerHTML = out.join("");
 }
 
 /* ---------- 地圖標籤 ---------- */
@@ -661,7 +859,7 @@ function renderLabels() {
   if (spec.mode === "overview") {
     labelData = COUNTIES.filter(c => state.region === "all" || state.region === c).map(c => {
       const a = agg(DATA.stores.filter(s => s.county === c));
-      return { key: c, prio: a.n, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct">${fmtP(a.share)}</div><div class="sub">台啤排面佔有率・${a.n} 家${a.missing ? `（${a.missing} 家未填）` : ""}</div>`, cls: "region-label" + (narrow() ? " compact" : "") };
+      return { key: c, prio: a.n, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct">${fmtP(a.share)}</div><div class="mbar"><i style="width:${(a.share || 0) * 100}%"></i></div><div class="sub">台啤排面佔有率・${a.n} 家${a.missing ? `（${a.missing} 家未填）` : ""}</div>`, cls: "region-label" + (narrow() ? " compact" : "") };
     });
   } else {
     const st = scope();
@@ -682,8 +880,9 @@ function positionLabels() {
     const h = svg.spec.mode === "drill" ? (elev.drill || 0) : (elev[d.key] || 0);
     el.style.left = x + "px"; el.style.top = (y - h - (svg.spec.mode === "overview" ? 8 : 0)) + "px";
   });
-  resolveLabels(els);
+  placedLabels = resolveLabels(els);
 }
+let placedLabels = [];
 /* 標籤避免重疊：縣市卡片上下錯開，行政區名稱重疊就隱藏較不重要的 */
 function resolveLabels(els) {
   const items = [...els].map(el => ({ el, d: labelData[+el.dataset.i] })).filter(o => o.d)
@@ -703,12 +902,14 @@ function resolveLabels(els) {
     } else if (hit(r)) { el.classList.add("hidden"); return; }
     placed.push(r);
   });
+  return placed;
 }
 function renderLegend(mode) {
   document.getElementById("legend").innerHTML = `
     <div class="row">區塊顏色＝台啤佔有率</div>
     <div class="row"><span>20%</span><span class="bar" style="background:linear-gradient(90deg,${d3.color(css("--land-top")).darker(.3)},${d3.color(css("--land-top-2")).brighter(.2)})"></span><span>80%</span></div>
-    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="border:2px solid var(--accent)"></span> A 級店</span><span class="it"><span class="dot" style="border:1.5px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>` : ""}`;
+    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="border:2px solid var(--accent)"></span> A 級店</span><span class="it"><span class="dot" style="border:1.5px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
+    <div class="row hide-sm"><span class="it"><span class="road" style="background:var(--road-hwy)"></span>國道</span><span class="it"><span class="road" style="background:var(--road-major)"></span>省道・主要道路</span><span class="it"><span class="road" style="background:repeating-linear-gradient(90deg,var(--rail) 0 5px,transparent 5px 8px)"></span>鐵路</span></div>` : ""}`;
 }
 function updateHead() {
   const t = document.getElementById("mapTitle"), p = document.getElementById("mapHint"), b = document.getElementById("backBtn");
@@ -840,20 +1041,28 @@ lb.addEventListener("click", () => lb.classList.remove("show"));
 document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classList.contains("show") ? lb.classList.remove("show") : modal.classList.remove("show"); } });
 
 /* ---------- 右側面板 ---------- */
+function tweenText(id, val, fmt) {
+  const el = document.getElementById(id), from = +el.dataset.v || 0;
+  if (val == null || isNaN(val)) { el.dataset.v = 0; el.textContent = "–"; return; }
+  el.dataset.v = val;
+  d3.select(el).interrupt().transition().duration(700).ease(d3.easeCubicOut)
+    .tween("text", () => { const i = d3.interpolateNumber(from, val); return t => { el.textContent = fmt(i(t)); }; });
+}
 function renderPanel() {
   const st = scope(), a = agg(st);
   const c = state.drill || (state.region !== "all" ? state.region : null);
   document.getElementById("scopeName").textContent = (c ? SHORT[c] : "中彰投") + (state.office ? "・" + state.office : "") + (state.town ? "・" + state.town : "") + "・冰箱排面佔有率";
   document.getElementById("scopeCount").textContent = `${a.n} 家`;
-  document.getElementById("ttlPct").textContent = isNaN(a.share) ? "–" : (a.share * 100).toFixed(1) + "%";
-  document.getElementById("ttlShare").textContent = fmtP(a.share);
-  document.getElementById("compShare").textContent = isNaN(a.share) ? "–" : fmtP(1 - a.share);
+  const pf = v => (v * 100).toFixed(1) + "%";
+  tweenText("ttlPct", a.share, pf);
+  tweenText("ttlShare", a.share, pf);
+  tweenText("compShare", isNaN(a.share) ? NaN : 1 - a.share, pf);
   document.getElementById("ttlN").textContent = `${a.ttl.toLocaleString()} 排`;
   document.getElementById("compN").textContent = `${a.comp.toLocaleString()} 排`;
-  document.getElementById("kStores").textContent = a.n;
-  document.getElementById("kA").textContent = a.a;
-  document.getElementById("kGold").textContent = fmtP(a.gold);
-  document.getElementById("kWin").textContent = a.valid ? Math.round(a.win / a.valid * 100) + "%" : "–";
+  tweenText("kStores", a.n, v => Math.round(v));
+  tweenText("kA", a.a, v => Math.round(v));
+  tweenText("kGold", a.gold, pf);
+  tweenText("kWin", a.valid ? a.win / a.valid : NaN, v => Math.round(v * 100) + "%");
   const miss = document.getElementById("missNote");
   const missOffices = d3.rollups(st.filter(s => s.compFacings == null), v => v.length, s => s.office).map(([o, n]) => `${o} ${n} 家`).join("、");
   miss.classList.toggle("show", a.missing > 0);
@@ -902,9 +1111,13 @@ function renderPanel() {
     : (x, y) => sv(x) == null ? 1 : sv(y) == null ? -1 : state.sort === "low" ? sv(x) - sv(y) : sv(y) - sv(x));
   document.getElementById("listCount").textContent = `${st.length} 家`;
   document.getElementById("storeList").innerHTML = sorted.map(s => `
-    <div class="srow" data-id="${esc(s.id)}"><span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}</small></span>
+    <div class="srow" data-id="${esc(s.id)}">${thumb(s)}<span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}</small></span>
       <span class="mini"><i style="width:${(s.share || 0) * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i></span>
       <span class="pct">${isNaN(s.share) ? '<small style="color:var(--muted);font-weight:400">未填</small>' : fmtP(s.share).replace(".0%", "%")}</span></div>`).join("");
+}
+function thumb(s) {
+  const ph = (s.photos.store || s.photos.display || s.photos.promo || s.photos.activity || [])[0];
+  return ph ? `<img class="th" src="${ph}" loading="lazy" alt="">` : `<span class="th">${esc((s.name || "?").slice(0, 1))}</span>`;
 }
 document.getElementById("breakdown").addEventListener("click", e => {
   const r = e.target.closest(".hbar"); if (!r) return;
@@ -931,8 +1144,8 @@ document.getElementById("storeList").addEventListener("click", e => {
 document.getElementById("storeList").addEventListener("mouseover", e => {
   const r = e.target.closest(".srow");
   if (!svg) return;
-  svg.marks.selectAll("circle").attr("filter", null);
-  if (r) svg.marks.filter(d => d.id === r.dataset.id).raise().selectAll("circle").attr("filter", "url(#glow)");
+  svg.marks.selectAll("circle.head").attr("filter", null);
+  if (r) svg.marks.filter(d => d.id === r.dataset.id).raise().selectAll("circle.head").attr("filter", "url(#glow)");
 });
 </script>
 </body>

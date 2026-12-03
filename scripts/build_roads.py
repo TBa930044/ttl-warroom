@@ -5,7 +5,7 @@
   {"o": [lng0, lat0], "s": 100000, "n": [道路名稱...],
    "w": [[等級, 名稱索引(-1=無), x0, y0, dx1, dy1, ...], ...]}
   座標 = 原點 + 整數 / s（約 1 公尺精度），第一點為絕對值、之後為差值。
-等級：0 國道 1 快速道路/省道 2 主要道路 3 次要道路 4 一般道路 5 鄉間道路 8 高鐵 9 台鐵
+等級：0 國道 1 快速道路/省道 2 主要道路 3 次要道路 4 一般道路 5 鄉間道路 6 巷弄（另存 -minor 檔，放大才載入）8 高鐵 9 台鐵
 
 用法：python scripts/build_roads.py   （需能連到 overpass-api.de，於 GitHub Actions 執行）
 """
@@ -23,8 +23,8 @@ COUNTIES = {"taichung": "臺中市", "changhua": "彰化縣", "nantou": "南投�
 ENDPOINTS = ["https://overpass-api.de/api/interpreter",
              "https://overpass.kumi.systems/api/interpreter",
              "https://overpass.private.coffee/api/interpreter"]
-CLS = {"motorway": 0, "trunk": 1, "primary": 2, "secondary": 3, "tertiary": 4, "unclassified": 5}
-TOL = {0: 8, 1: 7, 2: 6, 3: 6, 4: 5, 5: 6, 8: 10, 9: 8}  # 簡化容許誤差（公尺）
+CLS = {"motorway": 0, "trunk": 1, "primary": 2, "secondary": 3, "tertiary": 4, "unclassified": 5, "residential": 6, "living_street": 6}
+TOL = {0: 8, 1: 7, 2: 6, 3: 6, 4: 5, 5: 6, 6: 4, 8: 10, 9: 8}  # 簡化容許誤差（公尺）
 S = 100000
 
 
@@ -114,15 +114,16 @@ def merge_lines(lines):
     return out
 
 
-def build(code, county):
+def build(code, county, minor=False):
+    sel = """  way(area.a)["highway"~"^(residential|living_street)$"];""" if minor else """  way(area.a)["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified)$"];
+  way(area.a)["railway"="rail"]["service"!~"."]["usage"!~"industrial|military|tourism"];"""
     q = f"""[out:json][timeout:800];
 area["name"="{county}"]["boundary"="administrative"]["admin_level"="4"]->.a;
 (
-  way(area.a)["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified)$"];
-  way(area.a)["railway"="rail"]["service"!~"."]["usage"!~"industrial|military|tourism"];
+{sel}
 );
 out tags geom;"""
-    print(f"{county}：", flush=True)
+    print(f"{county}{'（巷弄）' if minor else ''}：", flush=True)
     js = overpass(q)
     lines = []
     for el in js.get("elements", []):
@@ -168,7 +169,7 @@ out tags geom;"""
         npts += len(ints)
     ways.sort(key=lambda w: w[0])
     out = {"o": [ox / S, oy / S], "s": S, "n": names, "w": ways}
-    f = OUT / f"roads-{code}.json"
+    f = OUT / f"roads-{code}{'-minor' if minor else ''}.json"
     f.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), "utf-8")
     from collections import Counter
     print(f"  {len(js.get('elements', []))} 段 → {len(ways)} 條、{npts} 點、{f.stat().st_size / 1024:.0f} KB；"
@@ -176,7 +177,9 @@ out tags geom;"""
 
 
 if __name__ == "__main__":
-    only = sys.argv[1:] or list(COUNTIES)
+    args = sys.argv[1:]
+    minor = "--minor" in args
+    only = [a for a in args if not a.startswith("--")] or list(COUNTIES)
     for code in only:
-        build(code, COUNTIES[code])
+        build(code, COUNTIES[code], minor)
         time.sleep(5)
