@@ -135,6 +135,58 @@ def search_range(page, date_from, date_to):
         print("⚠ 日期欄位和目標不同，請確認業務王的日期格式")
 
 
+def export_variants(url, page):
+    """匯出連結會帶「最後修改時間＝今天」與月份篩選，會漏掉之前的問卷 → 改成和拜訪日期相同的區間"""
+    from urllib.parse import urlsplit, parse_qsl, urlencode, urlunsplit
+    parts = urlsplit(url)
+    q = parse_qsl(parts.query, keep_blank_values=True)
+    d = dict(q)
+    s_, e_ = d.get("str_date"), d.get("end_date")
+    if not (s_ and e_):
+        dr = page.locator("input[name=daterange]")
+        if dr.count() and "~" in dr.first.input_value():
+            s_, e_ = [x.strip() for x in dr.first.input_value().split("~")]
+
+    def build(drop_month):
+        out = []
+        for k, v in q:
+            if k == "str_date_last_edited" and s_:
+                v = s_
+            elif k == "end_date_last_edited" and e_:
+                v = e_
+            elif k == "str_date" and s_:
+                v = s_
+            elif k == "end_date" and e_:
+                v = e_
+            elif drop_month and k.startswith("unicharm_daterange"):
+                continue
+            out.append((k, v))
+        if s_ and "str_date" not in d:
+            out += [("str_date", s_), ("end_date", e_)]
+        return urlunsplit(parts._replace(query=urlencode(out, safe="[]~")))
+
+    return [("修改時間同拜訪區間、不限月份", build(True)), ("修改時間同拜訪區間", build(False))]
+
+
+def valid_export(path):
+    """確認是問卷匯出檔（有「店家地址」表頭），並印出資料筆數"""
+    try:
+        import openpyxl
+        ws = openpyxl.load_workbook(path, read_only=True).worksheets[0]
+        rows = 0
+        hdr = False
+        for i, r in enumerate(ws.iter_rows(values_only=True)):
+            if i < 15 and any(str(c).strip() == "店家地址" for c in r if c):
+                hdr = True
+            elif hdr and r and any(r):
+                rows += 1
+        print(f"   檔案 {os.path.getsize(path):,} bytes，表頭{'有' if hdr else '沒有'}「店家地址」，約 {rows} 列")
+        return hdr and rows > 0
+    except Exception as e:
+        print("   無法讀取為 Excel：", type(e).__name__)
+        return False
+
+
 def download_export(page, out_path):
     label = os.environ.get("UBM_EXPORT_TEXT")
     pattern = re.compile(re.escape(label) if label else r"匯出|Excel|EXCEL|excel|下載|export|Export")
@@ -159,25 +211,25 @@ def download_export(page, out_path):
     # 先試看得到的，再試藏在下拉選單裡的
     # 優先：文字剛好是「匯出」的按鈕 → 看得到的 → 其他
     cands.sort(key=lambda c: (c[1]["text"].lstrip("+＋ ").strip() != "匯出", not c[1]["visible"]))
+    exact = [c for c in cands if c[1]["text"].lstrip("+＋ ").strip() == "匯出"]
+    if exact:
+        cands = exact[:1]  # 有「匯出」就只用它，不去碰其他下載按鈕
     for i, (el, d) in enumerate(cands):
         print(f"嘗試 [{i}] {d['text'] or d['href']}")
         href = el.get_attribute("href") or ""  # 完整連結（d["href"] 只是截短的顯示用）
         if href and not href.startswith(("#", "javascript")):
-            print("   連結：", href)
-            if "daterange" not in href:
-                # 匯出連結沒帶日期 → 補上目前搜尋條件
-                dr = page.locator("input[name=daterange]")
-                if dr.count():
-                    from urllib.parse import quote_plus
-                    href += ("&" if "?" in href else "?") + "daterange=" + quote_plus(dr.first.input_value())
-                    print("   補上日期：", href[-40:])
             url = href if href.startswith("http") else BASE + (href if href.startswith("/") else "/" + href)
-            try:
-                if save_response(page.request.get(url, timeout=300_000), out_path):
-                    print("   以連結直接下載成功")
-                    return True
-            except Exception as e:
-                print("   連結下載失敗：", type(e).__name__)
+            for name, u in export_variants(url, page):
+                print(f"   下載（{name}）：", u)
+                try:
+                    resp = page.request.get(u, timeout=1_500_000)  # 含照片的大檔可能要產生十幾分鐘
+                    if save_response(resp, out_path) and valid_export(out_path):
+                        print("   以連結下載成功")
+                        return True
+                    print("   下載內容不是有效的問卷匯出檔，HTTP", resp.status, resp.headers.get("content-type"))
+                except Exception as e:
+                    print("   連結下載失敗：", type(e).__name__, str(e).splitlines()[0][:120])
+            continue  # 連結型按鈕：點擊也是同一個網址，不再重試
         if not d["visible"]:
             # 可能在下拉選單：先點開它的上層按鈕
             try:
@@ -186,16 +238,9 @@ def download_export(page, out_path):
                 page.wait_for_timeout(500)
             except Exception:
                 pass
-        if try_click(page, el, out_path):
+        if try_click(page, el, out_path) and valid_export(out_path):
             print("   點擊下載成功")
             return True
-        # 有些系統點了會跳確認視窗
-        for txt in ("確定", "確認", "OK", "下載"):
-            btn = page.locator(f".modal.in button:has-text('{txt}'), .modal.show button:has-text('{txt}'), .swal2-confirm").first
-            if btn.count() and btn.is_visible():
-                print(f"   出現確認視窗，按「{txt}」")
-                if try_click(page, btn, out_path):
-                    return True
     return False
 
 
