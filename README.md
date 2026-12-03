@@ -11,7 +11,7 @@
 
 ## 資料更新
 `.github/workflows/warroom-update.yml` 在 **週一～週五 08:00～22:00（台灣時間）每 2 小時** 自動執行：
-1. `scripts/fetch_ubm.py` 登入業務王，下載問卷 134 **當天**的 Excel（要補抓多天時，設定 Variables `UBM_DATE_FROM` 起始日，抓完再刪掉）
+1. `scripts/fetch_ubm.py` 登入業務王，下載問卷 134 **當天**的 Excel（要補抓過去的資料：Actions → 「戰情網頁資料更新」→ Run workflow，填起訖日；建議一次一個月，舊資料不會蓋掉較新的問卷）
 2. `scripts/build_data.py` 與現有資料**合併**：同一家店以最新一筆問卷（含照片）為準，沒被拜訪的店保留；轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
 3. 有變動就自動 commit，GitHub Pages 隨即更新
 

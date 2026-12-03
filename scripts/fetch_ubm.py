@@ -6,7 +6,8 @@
     UBM_PASSWORD  密碼
 選用：
     UBM_COMPANY   公司名稱（ttl.unidyna.com 會自動帶入，通常不需要）
-    UBM_DATE_FROM 拜訪起始日（預設今天；要補抓多天時再設定），迄日自動為今天
+    UBM_DATE_FROM 拜訪起始日（預設今天；要補抓多天時再設定）
+    UBM_DATE_TO   拜訪迄日（預設今天；補抓過去區間時設定）
     UBM_EXPORT_TEXT 匯出按鈕上的文字（預設自動找「匯出 / Excel / 下載」）
 
 用法：python scripts/fetch_ubm.py 輸出檔.xlsx
@@ -141,6 +142,7 @@ def export_variants(url, page):
     parts = urlsplit(url)
     q = parse_qsl(parts.query, keep_blank_values=True)
     d = dict(q)
+    today = datetime.now(TW).strftime("%Y-%m-%d")
     s_, e_ = d.get("str_date"), d.get("end_date")
     if not (s_ and e_):
         dr = page.locator("input[name=daterange]")
@@ -153,7 +155,7 @@ def export_variants(url, page):
             if k == "str_date_last_edited" and s_:
                 v = s_
             elif k == "end_date_last_edited" and e_:
-                v = e_
+                v = max(e_, today)  # 補抓舊區間時，之後才修改過的問卷也要抓到
             elif k == "str_date" and s_:
                 v = s_
             elif k == "end_date" and e_:
@@ -248,7 +250,8 @@ def main(out_path):
     company, account, pwd = (os.environ.get(k, "") for k in ("UBM_COMPANY", "UBM_ACCOUNT", "UBM_PASSWORD"))
     if not (account and pwd):
         sys.exit("缺少 UBM_ACCOUNT / UBM_PASSWORD（請到 Settings → Secrets and variables → Actions 新增）")
-    date_to = datetime.now(TW).strftime("%Y-%m-%d")
+    today = datetime.now(TW).strftime("%Y-%m-%d")
+    date_to = os.environ.get("UBM_DATE_TO") or today
     date_from = os.environ.get("UBM_DATE_FROM") or date_to  # 預設只抓今天，與現有資料合併
 
     with sync_playwright() as p:

@@ -4,7 +4,14 @@ on:
   schedule:
     # 台灣時間 週一～週五 08、10、12、14、16、18、20、22 點（每 2 小時，= UTC 00～14 點偶數時）；GitHub 排程可能延遲數分鐘
     - cron: "0 0-14/2 * * 1-5"
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      date_from:
+        description: "補抓起始日（例 2026-10-01，留空 = 今天）"
+        required: false
+      date_to:
+        description: "補抓迄日（例 2026-10-31，留空 = 今天）"
+        required: false
   push:
     # 手動備案：把業務王匯出的 Excel 上傳到 inbox/ 就會自動更新
     paths: ["inbox/*.xlsx"]
@@ -19,7 +26,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -36,7 +43,8 @@ jobs:
           UBM_COMPANY: ${{ secrets.UBM_COMPANY || vars.UBM_COMPANY }}
           UBM_ACCOUNT: ${{ secrets.UBM_ACCOUNT || vars.UBM_ACCOUNT }}
           UBM_PASSWORD: ${{ secrets.UBM_PASSWORD || vars.UBM_PASSWORD }}
-          UBM_DATE_FROM: ${{ vars.UBM_DATE_FROM }}
+          UBM_DATE_FROM: ${{ inputs.date_from || vars.UBM_DATE_FROM }}
+          UBM_DATE_TO: ${{ inputs.date_to }}
           UBM_EXPORT_TEXT: ${{ vars.UBM_EXPORT_TEXT }}
         run: |
           f=$(ls -t inbox/*.xlsx 2>/dev/null | head -1 || true)
