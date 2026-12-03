@@ -366,7 +366,7 @@ Promise.all([
   placeStores();
   const r = DATA.range || [];
   document.getElementById("meta").textContent =
-    `資料更新 ${DATA.updated}　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}　自動更新：週一至週五 23:30`;
+    `資料更新 ${DATA.updated}　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}　自動更新：週一至週五 08:00–22:00 每小時`;
   document.getElementById("foot").textContent =
     `資料來源：業務王問卷（${DATA.source}）。地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();

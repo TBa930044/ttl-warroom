@@ -60,7 +60,7 @@ def try_click(page, el, out_path):
     ctx = page.context
     pages_before = set(ctx.pages)
     try:
-        with page.expect_download(timeout=120_000) as dl:
+        with page.expect_download(timeout=600_000) as dl:
             el.click(timeout=15_000)
         dl.value.save_as(out_path)
         return True
@@ -72,7 +72,7 @@ def try_click(page, el, out_path):
     # 有開新分頁？
     for np in [p for p in ctx.pages if p not in pages_before]:
         try:
-            with np.expect_download(timeout=120_000) as dl:
+            with np.expect_download(timeout=600_000) as dl:
                 np.wait_for_load_state()
             dl.value.save_as(out_path)
             return True
@@ -80,6 +80,47 @@ def try_click(page, el, out_path):
             if np.url.startswith("http") and save_response(page.request.get(np.url), out_path):
                 return True
     return False
+
+
+SKIP_EXPORT = r"無照片|排程|進度|分析|直式"
+
+
+def search_range(page, date_from, date_to):
+    """在「紀錄時間」填入日期區間，按「搜尋」等結果載入"""
+    value = f"{date_from} ~ {date_to}"
+    inp = page.locator("input[name=daterange]")
+    if inp.count() == 0:
+        inp = page.locator("xpath=//*[contains(normalize-space(text()),'紀錄時間')]/following::input[1]")
+    if inp.count() == 0:
+        sys.exit("找不到「紀錄時間」日期欄位")
+    inp.first.evaluate("""(e, v) => {
+        e.value = v;
+        if (window.jQuery) {
+            const $e = jQuery(e), p = $e.data('daterangepicker');
+            if (p) { const [a, b] = v.split(' ~ '); p.setStartDate(a); p.setEndDate(b); }
+            e.value = v;
+            $e.trigger('change');
+        } else e.dispatchEvent(new Event('change', { bubbles: true }));
+    }""", value)
+    btn = None
+    for loc in (page.locator(".btn:visible", has_text=re.compile(r"^\s*搜尋\s*$")),
+                page.get_by_role("button", name="搜尋"),
+                page.locator("button:visible, a.btn:visible, input[type=submit]:visible").filter(has_text="搜尋")):
+        if loc.count():
+            btn = loc.last
+            break
+    if btn is None:
+        sys.exit("找不到「搜尋」按鈕")
+    try:
+        with page.expect_navigation(timeout=120_000):
+            btn.click()
+    except PWTimeout:
+        pass  # 有些頁面用 AJAX 更新，不會換頁
+    page.wait_for_load_state("networkidle", timeout=180_000)
+    now = page.locator("input[name=daterange]").first.input_value() if page.locator("input[name=daterange]").count() else "?"
+    print(f"已搜尋 紀錄時間：{now}（目標 {value}）")
+    if now != "?" and now.replace(" ", "") != value.replace(" ", ""):
+        print("⚠ 日期欄位和目標不同，請確認業務王的日期格式")
 
 
 def download_export(page, out_path):
@@ -92,6 +133,8 @@ def download_export(page, out_path):
             d = describe(el)
         except Exception:
             continue
+        if re.search(SKIP_EXPORT, d["text"]):
+            continue  # 無照片 / 排程 / 進度 不是要的那顆
         if pattern.search(d["text"]) or pattern.search(d["href"]) or pattern.search(d["onclick"]):
             cands.append((el, d))
     print(f"找到 {len(cands)} 個匯出候選：")
@@ -102,7 +145,8 @@ def download_export(page, out_path):
         print("頁面上的按鈕/連結文字：", names[:100])
         return False
     # 先試看得到的，再試藏在下拉選單裡的
-    cands.sort(key=lambda c: not c[1]["visible"])
+    # 優先：文字剛好是「匯出」的按鈕 → 看得到的 → 其他
+    cands.sort(key=lambda c: (c[1]["text"].lstrip("+＋ ").strip() != "匯出", not c[1]["visible"]))
     for i, (el, d) in enumerate(cands):
         print(f"嘗試 [{i}] {d['text'] or d['href']}")
         href = d["href"]
@@ -166,10 +210,10 @@ def main(out_path):
             sys.exit("登入失敗，請確認帳號密碼（或系統要求其他驗證）")
         print("登入成功")
 
-        # 2) 打開問卷報表（日期區間：起始日 ~ 今天）
+        # 2) 打開問卷報表 → 填「紀錄時間」→ 按「搜尋」
         page.goto(report_url(date_from, date_to))
         page.wait_for_load_state("networkidle")
-        print(f"報表頁：{date_from} ~ {date_to}")
+        search_range(page, date_from, date_to)
 
         # 3) 找匯出按鈕並下載
         if not download_export(page, out_path):

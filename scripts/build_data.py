@@ -254,8 +254,10 @@ def main(xlsx_path):
             latest[k] = s
     stores = list(latest.values())
 
-    # 清掉不再使用的舊照片
-    for p in PHOTOS.glob("*.jpg"):
+    # 清掉不再使用的舊照片（若這次匯出檔沒有任何照片，就保留舊照片避免誤刪）
+    if not images:
+        print("⚠ 匯出檔內沒有照片，保留既有照片")
+    for p in (PHOTOS.glob("*.jpg") if images else []):
         if f"photos/{p.name}" not in used_photos:
             p.unlink()
 

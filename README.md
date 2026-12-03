@@ -10,7 +10,7 @@
 - 佔有率 = 台啤啤酒總排面數 ÷（台啤 + 競品啤酒總排面數）。競品排面「未填」的問卷不列入計算，畫面上會標註
 
 ## 資料更新
-`.github/workflows/warroom-update.yml` 在 **週一～週五 23:30（台灣時間）** 自動執行：
+`.github/workflows/warroom-update.yml` 在 **週一～週五 08:00～22:00（台灣時間）每小時** 自動執行：
 1. `scripts/fetch_ubm.py` 登入業務王、下載問卷 134 的 Excel
 2. `scripts/build_data.py` 轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
 3. 有變動就自動 commit，GitHub Pages 隨即更新
