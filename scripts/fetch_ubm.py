@@ -93,15 +93,27 @@ def search_range(page, date_from, date_to):
         inp = page.locator("xpath=//*[contains(normalize-space(text()),'紀錄時間')]/following::input[1]")
     if inp.count() == 0:
         sys.exit("找不到「紀錄時間」日期欄位")
-    inp.first.evaluate("""(e, v) => {
+    info = inp.first.evaluate("""(e, v) => {
+        const [a, b] = v.split(' ~ ');
+        const log = [];
+        e.removeAttribute('readonly');
         e.value = v;
         if (window.jQuery) {
             const $e = jQuery(e), p = $e.data('daterangepicker');
-            if (p) { const [a, b] = v.split(' ~ '); p.setStartDate(a); p.setEndDate(b); }
+            if (p && typeof p.setStartDate === 'function' && typeof p.setEndDate === 'function') {
+                try { p.setStartDate(a); p.setEndDate(b); log.push('daterangepicker'); } catch (err) { log.push('picker err ' + err); }
+            } else if (p) {
+                log.push('picker keys: ' + Object.keys(p).slice(0, 15).join(','));
+            }
             e.value = v;
-            $e.trigger('change');
-        } else e.dispatchEvent(new Event('change', { bubbles: true }));
+            try { $e.trigger('change'); } catch (err) {}
+        }
+        e.dispatchEvent(new Event('input', { bubbles: true }));
+        e.dispatchEvent(new Event('change', { bubbles: true }));
+        e.value = v;
+        return { name: e.name, id: e.id, value: e.value, form: !!e.form, log };
     }""", value)
+    print("日期欄位：", info)
     btn = None
     for loc in (page.locator(".btn:visible", has_text=re.compile(r"^\s*搜尋\s*$")),
                 page.get_by_role("button", name="搜尋"),
