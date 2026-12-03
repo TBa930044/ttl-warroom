@@ -2,10 +2,10 @@
 """自動登入業務王，下載問卷 134 的 Excel 匯出檔。
 
 需要的環境變數（在 GitHub → Settings → Secrets and variables → Actions 設定）：
-    UBM_COMPANY   登入第一步的「公司名稱」
     UBM_ACCOUNT   帳號
     UBM_PASSWORD  密碼
 選用：
+    UBM_COMPANY   公司名稱（ttl.unidyna.com 會自動帶入，通常不需要）
     UBM_DATE_FROM 拜訪起始日（預設 2026-11-20），迄日自動為今天
     UBM_EXPORT_TEXT 匯出按鈕上的文字（預設自動找「匯出 / Excel / 下載」）
 
@@ -32,8 +32,8 @@ def report_url(date_from, date_to):
 
 def main(out_path):
     company, account, pwd = (os.environ.get(k, "") for k in ("UBM_COMPANY", "UBM_ACCOUNT", "UBM_PASSWORD"))
-    if not (company and account and pwd):
-        sys.exit("缺少 UBM_COMPANY / UBM_ACCOUNT / UBM_PASSWORD")
+    if not (account and pwd):
+        sys.exit("缺少 UBM_ACCOUNT / UBM_PASSWORD（請到 Settings → Secrets and variables → Actions 新增）")
     date_from = os.environ.get("UBM_DATE_FROM") or "2026-11-20"
     date_to = datetime.now(TW).strftime("%Y-%m-%d")
 
@@ -42,11 +42,16 @@ def main(out_path):
         page = browser.new_page(accept_downloads=True, locale="zh-TW")
         page.set_default_timeout(60_000)
 
-        # 1) 登入：公司名稱 → 帳號密碼
+        # 1) 登入：網址的 ttl 會自動帶入公司，直接出現帳號密碼欄位
         page.goto(f"{BASE}/ubmsys/login")
-        page.fill("#com_ename", company)
-        page.click("text=下一步")
-        page.wait_for_selector("#loginForms", state="visible")
+        try:
+            page.wait_for_selector("#loginForms", state="visible", timeout=20_000)
+        except PWTimeout:
+            if not company:
+                sys.exit("登入頁沒有出現帳號密碼欄位；若需要公司名稱請設定 UBM_COMPANY")
+            page.fill("#com_ename", company)
+            page.click("text=下一步")
+            page.wait_for_selector("#loginForms", state="visible")
         page.fill("#user_account", account)
         page.fill("#user_pwd", pwd)
         with page.expect_navigation():

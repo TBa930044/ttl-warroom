@@ -17,7 +17,7 @@
 
 ### 首次設定
 1. Settings → Pages → Source 選 `Deploy from a branch`，Branch `main` / `(root)`
-2. Settings → Secrets and variables → Actions → **Secrets** 新增：`UBM_COMPANY`（公司名稱）、`UBM_ACCOUNT`、`UBM_PASSWORD`
+2. Settings → Secrets and variables → Actions → **Secrets** 新增：`UBM_ACCOUNT`（帳號）、`UBM_PASSWORD`（密碼）
 3. （選用）同頁 **Variables** 新增 `UBM_DATE_FROM`（拜訪起始日，預設 2026-11-20）、`UBM_EXPORT_TEXT`（匯出按鈕文字）
 4. Actions → 「戰情網頁資料更新」→ Run workflow 先手動跑一次確認
 
