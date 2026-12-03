@@ -30,6 +30,111 @@ def report_url(date_from, date_to):
             f"&daterange={daterange}&survey_name=134&min_visit_time=&max_visit_time=")
 
 
+XLSX_TYPES = ("spreadsheet", "excel", "octet-stream", "zip")
+
+
+def describe(el):
+    """回傳按鈕的簡短描述（只有文字與屬性，不含報表資料）"""
+    return el.evaluate("""e => ({
+        tag: e.tagName.toLowerCase(),
+        text: (e.innerText || e.value || e.title || '').trim().replace(/\\s+/g, ' ').slice(0, 40),
+        href: (e.getAttribute('href') || '').slice(0, 120),
+        onclick: (e.getAttribute('onclick') || '').slice(0, 120),
+        cls: (e.className || '').toString().slice(0, 60),
+        visible: !!(e.offsetWidth || e.offsetHeight || e.getClientRects().length),
+    })""")
+
+
+def save_response(resp, out_path):
+    ct = (resp.headers.get("content-type") or "").lower()
+    body = resp.body()
+    if resp.ok and (any(t in ct for t in XLSX_TYPES) or body[:2] == b"PK"):
+        with open(out_path, "wb") as f:
+            f.write(body)
+        return True
+    return False
+
+
+def try_click(page, el, out_path):
+    """點按鈕：接受直接下載、開新分頁下載、或新分頁就是檔案"""
+    ctx = page.context
+    pages_before = set(ctx.pages)
+    try:
+        with page.expect_download(timeout=120_000) as dl:
+            el.click(timeout=15_000)
+        dl.value.save_as(out_path)
+        return True
+    except PWTimeout:
+        pass
+    except Exception as e:
+        print("   點擊失敗：", type(e).__name__, str(e).splitlines()[0][:120])
+        return False
+    # 有開新分頁？
+    for np in [p for p in ctx.pages if p not in pages_before]:
+        try:
+            with np.expect_download(timeout=120_000) as dl:
+                np.wait_for_load_state()
+            dl.value.save_as(out_path)
+            return True
+        except Exception:
+            if np.url.startswith("http") and save_response(page.request.get(np.url), out_path):
+                return True
+    return False
+
+
+def download_export(page, out_path):
+    label = os.environ.get("UBM_EXPORT_TEXT")
+    pattern = re.compile(re.escape(label) if label else r"匯出|Excel|EXCEL|excel|下載|export|Export")
+    sel = "a, button, input[type=button], input[type=submit], li[onclick], span[onclick], div[onclick]"
+    cands = []
+    for el in page.locator(sel).all():
+        try:
+            d = describe(el)
+        except Exception:
+            continue
+        if pattern.search(d["text"]) or pattern.search(d["href"]) or pattern.search(d["onclick"]):
+            cands.append((el, d))
+    print(f"找到 {len(cands)} 個匯出候選：")
+    for i, (_, d) in enumerate(cands):
+        print(f"  [{i}] {d}")
+    if not cands:
+        names = [t.strip() for t in page.locator("a, button").all_inner_texts() if t.strip()]
+        print("頁面上的按鈕/連結文字：", names[:100])
+        return False
+    # 先試看得到的，再試藏在下拉選單裡的
+    cands.sort(key=lambda c: not c[1]["visible"])
+    for i, (el, d) in enumerate(cands):
+        print(f"嘗試 [{i}] {d['text'] or d['href']}")
+        href = d["href"]
+        if href and not href.startswith(("#", "javascript")):
+            url = href if href.startswith("http") else BASE + (href if href.startswith("/") else "/" + href)
+            try:
+                if save_response(page.request.get(url, timeout=300_000), out_path):
+                    print("   以連結直接下載成功")
+                    return True
+            except Exception as e:
+                print("   連結下載失敗：", type(e).__name__)
+        if not d["visible"]:
+            # 可能在下拉選單：先點開它的上層按鈕
+            try:
+                el.evaluate("""e => { const m = e.closest('.dropdown, .btn-group, .dropup');
+                    const t = m && m.querySelector('[data-toggle=dropdown], .dropdown-toggle'); if (t) t.click(); }""")
+                page.wait_for_timeout(500)
+            except Exception:
+                pass
+        if try_click(page, el, out_path):
+            print("   點擊下載成功")
+            return True
+        # 有些系統點了會跳確認視窗
+        for txt in ("確定", "確認", "OK", "下載"):
+            btn = page.locator(f".modal.in button:has-text('{txt}'), .modal.show button:has-text('{txt}'), .swal2-confirm").first
+            if btn.count() and btn.is_visible():
+                print(f"   出現確認視窗，按「{txt}」")
+                if try_click(page, btn, out_path):
+                    return True
+    return False
+
+
 def main(out_path):
     company, account, pwd = (os.environ.get(k, "") for k in ("UBM_COMPANY", "UBM_ACCOUNT", "UBM_PASSWORD"))
     if not (account and pwd):
@@ -41,6 +146,7 @@ def main(out_path):
         browser = p.chromium.launch()
         page = browser.new_page(accept_downloads=True, locale="zh-TW")
         page.set_default_timeout(60_000)
+        page.on("dialog", lambda d: d.accept())  # 匯出前的 confirm() 視窗自動按確定
 
         # 1) 登入：網址的 ttl 會自動帶入公司，直接出現帳號密碼欄位
         page.goto(f"{BASE}/ubmsys/login")
@@ -66,19 +172,8 @@ def main(out_path):
         print(f"報表頁：{date_from} ~ {date_to}")
 
         # 3) 找匯出按鈕並下載
-        label = os.environ.get("UBM_EXPORT_TEXT")
-        pattern = re.compile(re.escape(label) if label else r"匯出|Excel|EXCEL|下載")
-        btn = page.locator("a, button, input[type=button], input[type=submit]").filter(has_text=pattern).first
-        if btn.count() == 0:
-            labels = page.locator("a, button").all_inner_texts()
-            print("找不到匯出按鈕，頁面上的按鈕/連結文字：", [t.strip() for t in labels if t.strip()][:80])
-            sys.exit(2)
-        try:
-            with page.expect_download(timeout=300_000) as dl:
-                btn.click()
-            dl.value.save_as(out_path)
-        except PWTimeout:
-            sys.exit("點了匯出但沒有開始下載；可能需要先勾選欄位或匯出改為寄信，請手動確認流程")
+        if not download_export(page, out_path):
+            sys.exit("所有匯出候選按鈕都試過了，沒有下載到檔案（上方有列出按鈕清單，可設定 UBM_EXPORT_TEXT 指定按鈕文字）")
         browser.close()
     print("已下載", out_path, os.path.getsize(out_path), "bytes")
 
