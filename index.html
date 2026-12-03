@@ -742,7 +742,9 @@ function syncOffice() {
   sel.value = state.office || "";
 }
 document.getElementById("region").addEventListener("change", e => {
-  state.region = e.target.value; state.drill = null; state.office = null; state.town = null;
+  const v = e.target.value;
+  if (v !== "all") return drillTo(v);  // 選縣市 = 直接展開該縣市詳細地圖（和點地圖一樣）
+  state.region = "all"; state.drill = null; state.office = null; state.town = null;
   syncOffice(); buildScene(true); renderPanel();
 });
 document.getElementById("office").addEventListener("change", e => {
