@@ -25,4 +25,5 @@
 把業務王匯出的 `.xlsx` 上傳到 `inbox/`（GitHub 網頁 Add file → Upload files），會自動更新網頁並刪除該檔。
 
 ### 修正店家位置
-`data/geocode_cache.json` 中把該地址改成 `{"lat": 24.1, "lng": 120.6, "precision": "manual"}`，之後不會再被覆蓋。
+- **地址有誤或漏寫鄉鎮區**：在 `data/address_fix.json` 填 `"店家代碼": "正確地址"`，之後每次更新都改用正確地址（業務王那邊改好後可刪掉）。
+- **位置不準**：`data/geocode_cache.json` 中把該地址改成 `{"lat": 24.1, "lng": 120.6, "precision": "manual"}`，之後不會再被覆蓋。

@@ -309,6 +309,8 @@ def main(xlsx_path):
     print("照片：", sum(len(v) for v in images.values()), "張；所在欄位", dict(Counter(c for (_, c) in images)))
     geo = Geocoder()
     towns_of = county_towns()
+    fix_file = DATA / "address_fix.json"
+    addr_fix = {k: v for k, v in json.loads(fix_file.read_text("utf-8")).items() if not k.startswith("_")} if fix_file.exists() else {}
 
     def g(r, k):
         i = ci.get(k)
@@ -322,14 +324,15 @@ def main(xlsx_path):
         raw_name = norm(g(r, "name"))
         gm = re.match(r"^\(([A-Z])級\)\s*(.*)$", raw_name)
         grade, name = (gm.group(1), gm.group(2)) if gm else ("", raw_name)
-        county, town, rest = parse_addr(g(r, "addr"))
+        addr = addr_fix.get(norm(g(r, "code"))) or g(r, "addr")  # data/address_fix.json 手動更正的地址優先
+        county, town, rest = parse_addr(addr)
         if county and not town:
-            loc = geo.find_town(g(r, "addr"), county, towns_of.get(county, []))
+            loc = geo.find_town(addr, county, towns_of.get(county, []))
             town = loc.get("town")
             if not town:
                 county, loc = None, {"precision": "town"}
         else:
-            loc = geo.locate(g(r, "addr"), county, town, rest) if county else {"precision": "town"}
+            loc = geo.locate(addr, county, town, rest) if county else {"precision": "town"}
         photos = {}
         for col, cat in photo_cols.items():
             for blob in images.get((ridx, col), []):
@@ -346,7 +349,7 @@ def main(xlsx_path):
             "id": norm(g(r, "code")) or ("n:" + raw_name + "|" + norm(g(r, "addr"))),
             "name": name,
             "grade": grade,
-            "address": norm(g(r, "addr")),
+            "address": norm(addr),
             "county": county or "",
             "town": town or "",
             "type": norm(g(r, "type")) or norm(g(r, "type0")),
@@ -407,6 +410,15 @@ def main(xlsx_path):
         s["recs"] = sorted(all_recs)
         s["visits"] = len(all_recs)
         merged[k] = s
+    # 手動更正的地址也套用到這次沒被拜訪、沿用舊資料的店家
+    for k, fixed in addr_fix.items():
+        s = merged.get(k)
+        if s and s.get("address") != norm(fixed):
+            county, town, rest = parse_addr(fixed)
+            loc = geo.locate(fixed, county, town, rest) if county and town else {"precision": "town"}
+            s.update(address=norm(fixed), county=county or "", town=town or "",
+                     lat=loc.get("lat"), lng=loc.get("lng"), precision=loc.get("precision", "town"))
+    geo.save()
     stores = list(merged.values())
     print(f"合併：新增 {added} 家、更新 {replaced} 家、保留較新的現有資料 {kept_old} 家；合計 {len(stores)} 家")
 
