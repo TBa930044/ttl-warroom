@@ -248,6 +248,7 @@ def main(xlsx_path):
         "f1": C.find("單門冰箱", sub=True, required=False), "f2": C.find("雙門冰箱", sub=True, required=False),
         "f3": C.find("三門冰箱", sub=True, required=False),
         "note": C.find("其他回報事項", sub=True, required=False),
+        "edited": C.find("最後修改時間", required=False), "reported": C.find("回報時間", required=False),
     }
     # 店家型態（細項）在子表頭；沒有就用主表頭那欄
     t_sub = [i for i, c in enumerate(C.sub) if c == "店家型態" and C.sub is not C.main]
@@ -304,6 +305,7 @@ def main(xlsx_path):
             "office": norm(g(r, "office")),
             "sales": norm(g(r, "sales")).split("-")[0],
             "visit": norm(g(r, "visit"))[:10],
+            "_ts": max(norm(g(r, "edited")), norm(g(r, "reported"))),  # 同日多筆時用來判斷哪筆最新
             "ttlFacings": num(g(r, "ttlF")),
             # 空白 = 未填（不是 0），前端不列入佔有率計算
             "compFacings": None if cf in (None, "") else num(cf),
@@ -321,13 +323,17 @@ def main(xlsx_path):
         })
     geo.save()
 
-    # 同一店家多次拜訪 → 保留最新一筆
-    latest = {}
+    # 同一店家多次拜訪 → 只用最新一筆（資料與照片都以最新為準）
+    latest, visits = {}, {}
     for s in stores:
         k = s["id"]
-        if k not in latest or s["visit"] >= latest[k]["visit"]:
+        visits[k] = visits.get(k, 0) + 1
+        if k not in latest or (s["visit"], s["_ts"]) >= (latest[k]["visit"], latest[k]["_ts"]):
             latest[k] = s
     stores = list(latest.values())
+    for s in stores:
+        s["visits"] = visits[s["id"]]
+        s.pop("_ts", None)
 
     # 安全檢查：店家數比現有資料少太多 → 多半是匯出檔格式不對，不覆蓋網頁
     old_file = DATA / "stores.json"

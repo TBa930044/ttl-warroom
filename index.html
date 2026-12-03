@@ -98,7 +98,7 @@ select.region {
 /* ===== Layout ===== */
 main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px 24px 24px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; backdrop-filter: blur(8px); }
-.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 120px); min-height: 560px; overflow: hidden; }
+.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 160px); min-height: 560px; overflow: hidden; }
 #map { position: absolute; inset: 0; }
 #map svg { width: 100%; height: 100%; display: block; }
 #labels { position: absolute; inset: 0; pointer-events: none; }
@@ -106,6 +106,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; pa
 .map-head h2 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: .04em; }
 .map-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
 .zoomhint { font-size: 11px !important; opacity: .7; }
+.zoom-btns { position: absolute; right: 14px; top: 14px; z-index: 4; display: flex; flex-direction: column; gap: 6px; }
+.zoom-btns button { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel-solid); cursor: pointer; font-size: 16px; line-height: 1; box-shadow: 0 4px 12px rgba(0,0,0,.2); }
+.zoom-btns button:hover { border-color: var(--accent); }
+#map svg { touch-action: pan-y; }
+.region-label.compact { padding: 4px 9px 5px; border-radius: 9px; }
+.region-label.compact b { display: inline; font-size: 12px; margin-right: 4px; }
+.region-label.compact .pct { display: inline; font-size: 16px; }
+.region-label.compact .sub { display: none; }
+.region-label.moved::after { display: none; }
+.town-label.hidden { visibility: hidden; }
 .back-btn {
   pointer-events: auto; margin-top: 10px; border: 1px solid var(--line); background: var(--panel-solid);
   border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 13px; display: none;
@@ -155,7 +165,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; pa
 .warnbox.show { display: block; }
 .def { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
 
-.hbar { display: grid; grid-template-columns: 76px 1fr 44px; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 7px; cursor: default; }
+.hbar { display: grid; grid-template-columns: 96px 1fr 44px; gap: 8px; align-items: center; font-size: 13px; margin-bottom: 7px; cursor: default; }
 .hbar.click { cursor: pointer; }
 .hbar.click:hover .name { color: var(--accent); }
 .hbar .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -223,6 +233,20 @@ footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
   .map-card { position: relative; top: 0; height: 68vh; min-height: 480px; }
 }
 @media (max-width: 640px) {
+  #mapHint, .zoomhint { display: none; }
+  .map-head { left: 14px; top: 12px; }
+  .back-btn { margin-top: 6px; padding: 4px 12px; font-size: 12px; }
+  .legend { left: 12px; bottom: 10px; font-size: 10px; gap: 3px; max-width: 70%; }
+  .legend .row.hide-sm { display: none; }
+  .attr { display: none; }
+  .legend { max-width: calc(100% - 24px); }
+  .legend .row { flex-wrap: wrap; column-gap: 4px; }
+  .legend .row .it { white-space: nowrap; margin-right: 6px; }
+  .brand p .sm-hide { display: none; }
+  .town-label { font-size: 10px; }
+  .controls { width: 100%; }
+  .controls > label { flex: 1 1 140px; display: flex; align-items: center; }
+  .controls select.region { flex: 1; min-width: 0; font-size: 14px; padding: 7px 30px 7px 10px; }
   header, main, footer { padding-left: 16px; padding-right: 16px; }
   .themes button span.t { display: none; }
   .map-card { height: 62vh; min-height: 420px; }
@@ -252,6 +276,9 @@ footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
         <option value="南投縣">南投區</option>
       </select>
     </label>
+    <label id="officeWrap" style="display:none"><span class="ctl-label">營業所</span>
+      <select class="region" id="office"></select>
+    </label>
     <div class="themes" id="themes" role="group" aria-label="配色主題"></div>
   </div>
 </header>
@@ -267,6 +294,7 @@ footer { padding: 0 24px 20px; font-size: 11px; color: var(--muted); }
       <button class="back-btn" id="backBtn">← 返回</button>
     </div>
     <div class="legend" id="legend"></div>
+    <div class="zoom-btns"><button id="zIn" aria-label="放大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zHome" aria-label="重設視角">⟲</button></div>
     <div class="attr">地圖 © 內政部國土測繪中心 · 定位 © OpenStreetMap contributors</div>
   </section>
 
@@ -345,7 +373,7 @@ const fmtP = v => isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 let DATA, TOWNS, COUNTY_FEATS, ALL_COUNTY_FEATS;
-const state = { region: "all", drill: null, town: null, sort: "low" };
+const state = { region: "all", drill: null, office: null, town: null, sort: "low" };
 
 /* ---------- 主題 ---------- */
 function applyTheme(id) {
@@ -373,10 +401,10 @@ Promise.all([
   COUNTY_FEATS = Object.fromEntries(ALL_COUNTY_FEATS.filter(f => COUNTIES.includes(f.properties.COUNTYNAME)).map(f => [f.properties.COUNTYNAME, f]));
   placeStores();
   const r = DATA.range || [];
-  document.getElementById("meta").textContent =
-    `資料更新 ${DATA.updated}　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}　自動更新：週一至週五 08:00–22:00 每小時`;
+  document.getElementById("meta").innerHTML =
+    `資料更新 ${DATA.updated}　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}<span class="sm-hide">　自動更新：週一至週五 08:00–22:00 每 2 小時</span>`;
   document.getElementById("foot").textContent =
-    `資料來源：業務王問卷（${DATA.source}）。地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
+    `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的資料與照片呈現。地圖 © 內政部國土測繪中心；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();
   window.addEventListener("resize", () => { buildScene(); });
 }).catch(err => {
@@ -408,7 +436,7 @@ function placeStores() {
 /* ---------- 範圍與統計 ---------- */
 function scope() {
   const c = state.drill || (state.region !== "all" ? state.region : null);
-  return DATA.stores.filter(s => COUNTIES.includes(s.county) && (!c || s.county === c) && (!state.town || s.town === state.town));
+  return DATA.stores.filter(s => COUNTIES.includes(s.county) && (!c || s.county === c) && (!state.office || s.office === state.office) && (!state.town || s.town === state.town));
 }
 function agg(list) {
   const v = list.filter(s => s.compFacings != null), g = list.filter(s => s.compGold != null);
@@ -420,13 +448,15 @@ function agg(list) {
 }
 
 /* ---------- 3D 投影 ---------- */
-let W = 800, H = 600, cam = { k: 1, x: 0, y: 0 }, camTarget = null, svg, timer;
+let W = 800, H = 600, PAD_T = 0, PAD_B = 0, cam = { k: 1, x: 0, y: 0 }, camTarget = null, svg, timer;
+const CY = () => PAD_T + (H - PAD_T - PAD_B) * 0.56;
+const narrow = () => W < 700;
 const merc = d3.geoMercator().scale(1).translate([0, 0]);
 function tiltPoint(mx, my, c = cam) {
   const dx = (mx - c.x) * c.k, dy = (my - c.y) * c.k;
   const z = -dy * Math.sin(TILT), y3 = dy * Math.cos(TILT);
   const p = FOCAL / (FOCAL + z);
-  return [W / 2 + dx * p, H * 0.56 + y3 * p];
+  return [W / 2 + dx * p, CY() + y3 * p];
 }
 function project(lnglat, c) { const [mx, my] = merc(lnglat); return tiltPoint(mx, my, c); }
 const pathGen = () => d3.geoPath(d3.geoTransform({ point(lon, lat) { const [mx, my] = merc([lon, lat]); this.stream.point(...tiltPoint(mx, my)); } }));
@@ -434,7 +464,7 @@ const pathGen = () => d3.geoPath(d3.geoTransform({ point(lon, lat) { const [mx, 
 function fitCam(features) {
   const b = d3.geoPath(merc).bounds({ type: "FeatureCollection", features });
   const w = b[1][0] - b[0][0], h = b[1][1] - b[0][1];
-  const k = Math.min(W * 0.84 / w, H * 0.78 / (h * Math.cos(TILT)));
+  const k = Math.min(W * (narrow() ? 0.9 : 0.84) / w, (H - PAD_T - PAD_B) * 0.8 / (h * Math.cos(TILT)));
   return { k, x: (b[0][0] + b[1][0]) / 2, y: (b[0][1] + b[1][1]) / 2 + h * 0.03 };
 }
 
@@ -443,9 +473,10 @@ let solids = [], elev = {}, elevTarget = {};
 function viewSpec() {
   if (state.drill) {
     const towns = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill);
-    const has = new Set(DATA.stores.filter(s => s.county === state.drill && (!state.town || s.town === state.town)).map(s => s.town));
+    const has = new Set(DATA.stores.filter(s => s.county === state.drill && (!state.office || s.office === state.office) && (!state.town || s.town === state.town)).map(s => s.town));
     const focus = towns.filter(f => has.has(f.properties.TOWNNAME));
-    return { mode: "drill", focus: focus.length ? focus : towns, solids: [{ key: "drill", outline: COUNTY_FEATS[state.drill], tops: towns, h: 16 }] };
+    const officeTowns = state.office ? new Set(DATA.stores.filter(s => s.county === state.drill && s.office === state.office).map(s => s.town)) : null;
+    return { mode: "drill", officeTowns, focus: focus.length ? focus : towns, solids: [{ key: "drill", outline: COUNTY_FEATS[state.drill], tops: towns, h: 16 }] };
   }
   const sel = state.region !== "all" ? state.region : null;
   return {
@@ -459,6 +490,12 @@ function buildScene(animate = false) {
   const box = document.getElementById("map").getBoundingClientRect();
   W = box.width; H = box.height; FOCAL = Math.max(W, H) * 2.2;
   const spec = viewSpec();
+  updateHead(); renderLegend(spec.mode);
+  if (narrow()) {  // 手機：地圖避開上方標題與下方圖例
+    const card = document.querySelector(".map-card").getBoundingClientRect();
+    PAD_T = document.querySelector(".map-head").getBoundingClientRect().bottom - card.top + 6;
+    PAD_B = card.bottom - document.getElementById("legend").getBoundingClientRect().top + 4;
+  } else { PAD_T = 0; PAD_B = 0; }
   const target = fitCam(spec.focus);
   solids = spec.solids;
   solids.forEach(s => { elevTarget[s.key] = s.h; if (elev[s.key] == null || !animate) elev[s.key] = animate ? 0 : s.h; });
@@ -497,6 +534,7 @@ function buildScene(animate = false) {
     tops.selectAll("path").data(sd.tops).join("path")
       .attr("fill", d => {
         if (spec.mode === "drill") {
+          if (spec.officeTowns && !spec.officeTowns.has(d.properties.TOWNNAME)) return css("--land-dim");
           const a = agg(st.filter(s => s.town === d.properties.TOWNNAME));
           return !a.n ? topC.darker(0.6) : isNaN(a.share) ? topC.darker(0.15) : shareColor(a.share);
         }
@@ -520,12 +558,13 @@ function buildScene(animate = false) {
   const markG = root.append("g").attr("class", "marks");
   const pinData = spec.mode === "drill" ? st : DATA.stores.filter(s => COUNTIES.includes(s.county) && (state.region === "all" || s.county === state.region));
   const ttlC = css("--ttl"), compC = css("--comp"), acc = css("--accent");
-  const rScale = d3.scaleSqrt().domain([0, d3.max(DATA.stores, s => s.ttlFacings + (s.compFacings || 0)) || 1]).range([4, 11]);
+  const rScale = d3.scaleSqrt().domain([0, d3.max(DATA.stores, s => s.ttlFacings + (s.compFacings || 0)) || 1]).range(narrow() ? [2.5, 7] : [4, 11]);
+  const STEM = narrow() ? 10 : 16;
   const marks = markG.selectAll("g").data(pinData.filter(s => s.lat != null), s => s.id).join("g").attr("class", "mk");
   if (spec.mode === "drill") {
     marks.append("ellipse").attr("rx", 5).attr("ry", 2).attr("fill", "rgba(0,0,0,.45)");
-    marks.append("line").attr("y1", 0).attr("y2", -16).attr("stroke", css("--muted")).attr("stroke-width", 1.4);
-    marks.append("circle").attr("cy", d => -16 - rScale(d.ttlFacings + (d.compFacings || 0)))
+    marks.append("line").attr("y1", 0).attr("y2", -STEM).attr("stroke", css("--muted")).attr("stroke-width", 1.4);
+    marks.append("circle").attr("cy", d => -STEM - rScale(d.ttlFacings + (d.compFacings || 0)))
       .attr("r", d => rScale(d.ttlFacings + (d.compFacings || 0)))
       .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? ttlC : compC).attr("stroke", d => d.grade === "A" ? acc : "#fff").attr("stroke-width", d => d.grade === "A" ? 2.4 : 1.2)
       .attr("stroke-dasharray", d => isNaN(d.share) ? "2 2" : null)
@@ -552,13 +591,19 @@ function buildScene(animate = false) {
   } else { cam = target; draw(); }
   camTarget = target;
   renderLabels();
-  renderLegend(spec.mode);
-  updateHead();
 }
 
 /* 滑鼠滾輪縮放、拖曳平移、雙擊重設 */
-let dragged = false, dragStart = null;
+let dragged = false, dragStart = null, pinch = null;
+const pts = new Map();
 window.addEventListener("pointermove", e => {
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pts.size === 2) {
+    const [a, b] = [...pts.values()], r = pinch.node.getBoundingClientRect();
+    const f = (pinch.k0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0) / cam.k;
+    zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, f);
+    return;
+  }
   if (!dragStart) return;
   const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
   if (!dragged && Math.hypot(dx, dy) < 5) return;
@@ -566,7 +611,9 @@ window.addEventListener("pointermove", e => {
   cam = { k: dragStart.cam.k, x: dragStart.cam.x - dx / cam.k, y: dragStart.cam.y - dy / (cam.k * Math.cos(TILT)) };
   draw();
 });
-window.addEventListener("pointerup", () => { if (dragStart) dragStart.node.style.cursor = ""; dragStart = null; });
+const endPtr = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (dragStart) dragStart.node.style.cursor = ""; dragStart = null; };
+window.addEventListener("pointerup", endPtr);
+window.addEventListener("pointercancel", endPtr);
 function enableZoom(root, home) {
   const node = root.node();
   node.addEventListener("wheel", e => {
@@ -575,11 +622,16 @@ function enableZoom(root, home) {
     const r = node.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
     const k0 = cam.k, k1 = Math.max(home.k * 0.6, Math.min(home.k * 10, k0 * Math.exp(-e.deltaY * 0.0015)));
     const yf = Math.cos(TILT);
-    const mx = cam.x + (sx - W / 2) / k0, my = cam.y + (sy - H * 0.56) / (k0 * yf);
-    cam = { k: k1, x: mx - (sx - W / 2) / k1, y: my - (sy - H * 0.56) / (k1 * yf) };
-    draw();
+    zoomAt(sx, sy, k1 / k0, home);
   }, { passive: false });
-  node.addEventListener("pointerdown", e => { dragStart = { x: e.clientX, y: e.clientY, cam: { ...cam }, node }; dragged = false; });
+  node.addEventListener("pointerdown", e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {  // 雙指縮放
+      const [a, b] = [...pts.values()];
+      pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), k0: cam.k, node };
+      dragStart = null; dragged = true;
+    } else { dragStart = { x: e.clientX, y: e.clientY, cam: { ...cam }, node }; dragged = false; }
+  });
   node.addEventListener("click", e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
   node.addEventListener("dblclick", () => { cam = { ...home }; draw(); });
 }
@@ -609,13 +661,14 @@ function renderLabels() {
   if (spec.mode === "overview") {
     labelData = COUNTIES.filter(c => state.region === "all" || state.region === c).map(c => {
       const a = agg(DATA.stores.filter(s => s.county === c));
-      return { key: c, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct">${fmtP(a.share)}</div><div class="sub">台啤排面佔有率・${a.n} 家${a.missing ? `（${a.missing} 家未填）` : ""}</div>`, cls: "region-label" };
+      return { key: c, prio: a.n, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct">${fmtP(a.share)}</div><div class="sub">台啤排面佔有率・${a.n} 家${a.missing ? `（${a.missing} 家未填）` : ""}</div>`, cls: "region-label" + (narrow() ? " compact" : "") };
     });
   } else {
     const st = scope();
-    labelData = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill).map(f => {
+    const ot = svg.spec.officeTowns;
+    labelData = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill && (!ot || ot.has(f.properties.TOWNNAME))).map(f => {
       const n = st.filter(s => s.town === f.properties.TOWNNAME).length;
-      return { key: f.properties.TOWNNAME, at: d3.geoCentroid(f), html: f.properties.TOWNNAME.replace(/[區鎮鄉市]$/, "") + (n ? ` <span style="color:var(--accent)">${n}</span>` : ""), cls: "town-label" + (n ? " has" : "") };
+      return { key: f.properties.TOWNNAME, prio: n, at: d3.geoCentroid(f), html: f.properties.TOWNNAME.replace(/[區鎮鄉市]$/, "") + (n ? ` <span style="color:var(--accent)">${n}</span>` : ""), cls: "town-label" + (n ? " has" : "") };
     });
   }
   L.innerHTML = labelData.map((d, i) => `<div class="${d.cls}" data-i="${i}">${d.html}</div>`).join("");
@@ -629,20 +682,41 @@ function positionLabels() {
     const h = svg.spec.mode === "drill" ? (elev.drill || 0) : (elev[d.key] || 0);
     el.style.left = x + "px"; el.style.top = (y - h - (svg.spec.mode === "overview" ? 8 : 0)) + "px";
   });
+  resolveLabels(els);
+}
+/* 標籤避免重疊：縣市卡片上下錯開，行政區名稱重疊就隱藏較不重要的 */
+function resolveLabels(els) {
+  const items = [...els].map(el => ({ el, d: labelData[+el.dataset.i] })).filter(o => o.d)
+    .sort((a, b) => (b.d.prio || 0) - (a.d.prio || 0));
+  const placed = [];
+  const hit = r => placed.some(p => r.left < p.right + 2 && r.right > p.left - 2 && r.top < p.bottom + 2 && r.bottom > p.top - 2);
+  items.forEach(({ el }) => {
+    el.classList.remove("hidden", "moved");
+    let r = el.getBoundingClientRect();
+    if (el.classList.contains("region-label")) {
+      const top0 = parseFloat(el.style.top), step = r.height + 4;
+      for (let t = 1; t <= 6 && hit(r); t++) {
+        el.style.top = (top0 + (t % 2 ? 1 : -1) * Math.ceil(t / 2) * step) + "px";
+        el.classList.add("moved");
+        r = el.getBoundingClientRect();
+      }
+    } else if (hit(r)) { el.classList.add("hidden"); return; }
+    placed.push(r);
+  });
 }
 function renderLegend(mode) {
   document.getElementById("legend").innerHTML = `
     <div class="row">區塊顏色＝台啤佔有率</div>
     <div class="row"><span>20%</span><span class="bar" style="background:linear-gradient(90deg,${d3.color(css("--land-top")).darker(.3)},${d3.color(css("--land-top-2")).brighter(.2)})"></span><span>80%</span></div>
-    ${mode === "drill" ? `<div class="row"><span class="dot" style="background:var(--ttl)"></span>台啤過半 <span class="dot" style="background:var(--comp);margin-left:8px"></span>競品過半 <span class="dot" style="border:2px solid var(--accent);margin-left:8px"></span>A 級店 <span class="dot" style="border:1.5px dashed var(--text);margin-left:8px"></span>競品未填</div><div class="row">圓點大小＝冰箱總排面數</div>` : ""}`;
+    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="border:2px solid var(--accent)"></span> A 級店</span><span class="it"><span class="dot" style="border:1.5px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>` : ""}`;
 }
 function updateHead() {
   const t = document.getElementById("mapTitle"), p = document.getElementById("mapHint"), b = document.getElementById("backBtn");
   if (state.drill) {
-    t.textContent = SHORT[state.drill] + (state.town ? "・" + state.town : "");
-    p.textContent = "滑鼠移到店家圓點可預覽照片，點擊看完整資料；點行政區可篩選";
+    t.textContent = SHORT[state.drill] + (state.office ? "・" + state.office.replace("營業所", "所") : "") + (state.town ? "・" + state.town : "");
+    p.textContent = state.office ? `${state.office}轄區（依問卷店家所在行政區）；滑鼠移到圓點可預覽照片` : "滑鼠移到店家圓點可預覽照片，點擊看完整資料；點行政區可篩選";
     b.style.display = "inline-block";
-    b.textContent = state.town ? `← 返回${SHORT[state.drill]}全區` : "← 返回中彰投";
+    b.textContent = state.town ? `← 返回${state.office || SHORT[state.drill] + "全區"}` : state.office ? `← 返回${SHORT[state.drill]}全區` : "← 返回中彰投";
   } else {
     t.textContent = state.region === "all" ? "中彰投" : SHORT[state.region];
     p.textContent = state.region === "all" ? "點擊地圖上的縣市區塊，展開店家分布" : `點擊${SHORT[state.region]}區塊，展開店家地圖`;
@@ -652,20 +726,45 @@ function updateHead() {
 }
 
 /* ---------- 互動 ---------- */
-function drillTo(county) {
-  state.drill = county; state.region = county; state.town = null;
+function drillTo(county, office = null) {
+  state.drill = county; state.region = county; state.office = office; state.town = null;
   document.getElementById("region").value = county;
-  buildScene(true); renderPanel();
+  syncOffice(); buildScene(true); renderPanel();
+}
+/* 第二層選單：營業所（依問卷資料中各所在該縣市的店家） */
+function syncOffice() {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  const wrap = document.getElementById("officeWrap"), sel = document.getElementById("office");
+  wrap.style.display = c ? "" : "none";
+  if (!c) return;
+  const offices = d3.groups(DATA.stores.filter(s => s.county === c && s.office), s => s.office).sort((a, b) => b[1].length - a[1].length);
+  sel.innerHTML = `<option value="">全部營業所</option>` + offices.map(([o, v]) => `<option value="${esc(o)}">${esc(o.replace("營業所", "所"))}（${v.length}）</option>`).join("");
+  sel.value = state.office || "";
 }
 document.getElementById("region").addEventListener("change", e => {
-  state.region = e.target.value; state.drill = null; state.town = null;
-  buildScene(true); renderPanel();
+  state.region = e.target.value; state.drill = null; state.office = null; state.town = null;
+  syncOffice(); buildScene(true); renderPanel();
+});
+document.getElementById("office").addEventListener("change", e => {
+  const c = state.drill || state.region;
+  drillTo(c, e.target.value || null);
 });
 document.getElementById("backBtn").addEventListener("click", () => {
   if (state.town) state.town = null;
-  else { state.drill = null; state.region = "all"; document.getElementById("region").value = "all"; }
-  buildScene(true); renderPanel();
+  else if (state.office) state.office = null;
+  else if (state.drill || state.region !== "all") { state.drill = null; state.region = "all"; document.getElementById("region").value = "all"; }
+  syncOffice(); buildScene(true); renderPanel();
 });
+function zoomAt(sx, sy, f, home = camTarget) {
+  if (timer) timer.stop();
+  const k0 = cam.k, k1 = Math.max(home.k * 0.6, Math.min(home.k * 12, k0 * f)), yf = Math.cos(TILT);
+  const mx = cam.x + (sx - W / 2) / k0, my = cam.y + (sy - CY()) / (k0 * yf);
+  cam = { k: k1, x: mx - (sx - W / 2) / k1, y: my - (sy - CY()) / (k1 * yf) };
+  draw();
+}
+document.getElementById("zIn").addEventListener("click", () => zoomAt(W / 2, CY(), 1.5));
+document.getElementById("zOut").addEventListener("click", () => zoomAt(W / 2, CY(), 1 / 1.5));
+document.getElementById("zHome").addEventListener("click", () => { if (camTarget) { cam = { ...camTarget }; draw(); } });
 
 /* ---------- Tooltip ---------- */
 const tip = document.getElementById("tip");
@@ -690,7 +789,7 @@ function showStoreTip(e, s) {
     const ph = (s.photos.display || s.photos.store || s.photos.promo || s.photos.activity || [])[0];
     tip.innerHTML = `<div class="ph" style="${ph ? `background-image:url('${ph}')` : ""}">${ph ? "" : "無照片"}</div>
       <div class="bd"><div class="tt">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}</div>
-      <div class="meta">${esc(s.type)}・${esc(s.town)}・${esc(s.sales)}・${esc(s.visit)}</div>
+      <div class="meta">${esc(s.type)}・${esc(s.town)}・${esc(s.sales)}・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共 ${s.visits} 次）` : ""}</div>
       ${s.compFacings == null ? `<div class="share"><span style="color:var(--ttl)">台啤 ${s.ttlFacings} 排</span><span style="color:var(--muted)">競品排面未填</span></div>` : shareBlock({ ttl: s.ttlFacings, comp: s.compFacings, share: s.share }, " 排")}
       ${s.precision === "door" ? "" : `<div class="warn">定位精度：${s.precision === "street" ? "路段" : "行政區（約略位置）"}</div>`}</div>`;
   }
@@ -703,7 +802,7 @@ function showCountyTip(e, f) {
   tip.classList.add("show"); placeTip(e);
 }
 function showTownTip(e, f) {
-  const t = f.properties.TOWNNAME, a = agg(DATA.stores.filter(s => s.county === state.drill && s.town === t));
+  const t = f.properties.TOWNNAME, a = agg(DATA.stores.filter(s => s.county === state.drill && s.town === t && (!state.office || s.office === state.office)));
   tipKey = "t" + t;
   tip.innerHTML = `<div class="bd"><div class="tt">${t}</div>${a.n ? `<div class="meta">${a.n} 家店・點擊篩選</div>${shareBlock(a, " 排")}` : `<div class="meta">尚無問卷資料</div>`}</div>`;
   tip.classList.add("show"); placeTip(e);
@@ -718,7 +817,7 @@ function openStore(s) {
   document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>
     <h2>${s.grade ? `<span class="grade ${s.grade}">${s.grade}級</span>` : ""}${esc(s.name)}</h2>
     <div class="meta">${esc(s.type)}・${esc(s.address)}${s.phone ? "・" + esc(s.phone) : ""}</div>
-    <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・拜訪 ${esc(s.visit)}</div>
+    <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共拜訪 ${s.visits} 次，資料與照片皆為最新一次）` : ""}</div>
     <div class="mgrid">
       <div class="kpi"><div class="k">台啤排面佔有率</div><div class="v" style="color:var(--ttl)">${fmtP(s.share)}</div></div>
       <div class="kpi"><div class="k">台啤 / 競品排面</div><div class="v">${s.ttlFacings} / ${s.compFacings ?? "未填"}</div></div>
@@ -742,7 +841,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classLi
 function renderPanel() {
   const st = scope(), a = agg(st);
   const c = state.drill || (state.region !== "all" ? state.region : null);
-  document.getElementById("scopeName").textContent = (c ? SHORT[c] : "中彰投") + (state.town ? "・" + state.town : "") + "・冰箱排面佔有率";
+  document.getElementById("scopeName").textContent = (c ? SHORT[c] : "中彰投") + (state.office ? "・" + state.office : "") + (state.town ? "・" + state.town : "") + "・冰箱排面佔有率";
   document.getElementById("scopeCount").textContent = `${a.n} 家`;
   document.getElementById("ttlPct").textContent = isNaN(a.share) ? "–" : (a.share * 100).toFixed(1) + "%";
   document.getElementById("ttlShare").textContent = fmtP(a.share);
@@ -768,15 +867,18 @@ function renderPanel() {
 
   // 分區
   let groups;
-  if (state.drill || c) {
-    document.getElementById("breakTitle").textContent = "各行政區佔有率（點擊篩選）";
-    groups = d3.groups(DATA.stores.filter(s => s.county === c), s => s.town).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
+  if (c && state.office) {
+    document.getElementById("breakTitle").textContent = `${state.office}各行政區（點擊篩選）`;
+    groups = d3.groups(DATA.stores.filter(s => s.county === c && s.office === state.office), s => s.town).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
+  } else if (c) {
+    document.getElementById("breakTitle").textContent = "各營業所佔有率（點擊聚焦轄區）";
+    groups = d3.groups(DATA.stores.filter(s => s.county === c && s.office), s => s.office).map(([k, v]) => ({ k, label: k.replace("營業所", "所"), office: 1, ...agg(v) })).sort((x, y) => y.n - x.n);
   } else {
     document.getElementById("breakTitle").textContent = "各區佔有率（點擊展開）";
     groups = COUNTIES.map(k => ({ k, label: SHORT[k], ...agg(DATA.stores.filter(s => s.county === k)) }));
   }
   document.getElementById("breakdown").innerHTML = groups.map(g => `
-    <div class="hbar click" data-k="${esc(g.k)}" style="${state.town && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
+    <div class="hbar click" data-k="${esc(g.k)}"${g.office ? ' data-office="1"' : ""} style="${state.town && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
       <span class="track"><i class="t" style="width:${(g.share || 0) * 100}%"></i><i class="c" style="flex:1"></i></span>
       <span class="val">${isNaN(g.share) ? "未填" : Math.round(g.share * 100) + "%"}</span></div>`).join("");
 
@@ -806,6 +908,7 @@ document.getElementById("breakdown").addEventListener("click", e => {
   const r = e.target.closest(".hbar"); if (!r) return;
   const k = r.dataset.k;
   if (COUNTIES.includes(k)) drillTo(k);
+  else if (r.dataset.office) drillTo(state.drill || state.region, k);
   else {
     if (!state.drill) { state.drill = state.region; }
     state.town = state.town === k ? null : k;
