@@ -10,58 +10,59 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <style>
-/* ===== 主題（顏色取自產品罐身） ===== */
+/* ===== 主題（顏色取自產品罐身與海報） =====
+   原則：區塊（佔有率）用同一色系深淺；店家圓點用高對比色＋深色外圈；道路一律低調單色細線，不和圓點搶眼 */
 /* 經典台啤：CLASSIC 綠 #096c3c ＋ 罐身藍色條紋 #085d9f，深藍底 */
 :root, [data-theme="classic"] {
-  --bg: #051a31; --bg-glow: #0c3f70;
-  --panel: rgba(8, 34, 62, .84); --panel-solid: #0a2a4c; --line: rgba(150, 195, 235, .2);
-  --text: #eef4fa; --muted: #9db4ca;
+  --bg: #041526; --bg-glow: #0b3a66;
+  --panel: rgba(7, 30, 56, .84); --panel-solid: #0a2746; --line: rgba(150, 195, 235, .18);
+  --text: #eef4fa; --muted: #9cb3c9;
   --accent: #3a9ce0; --accent-2: #0d8a4a; --on-accent: #ffffff;
-  --ttl: #2fbf6e; --comp: #7a8ea3;
-  --land-top: #0b4f86; --land-top-2: #2fbf6e; --land-side: #052b4d; --land-dim: #0a223d; --land-edge: #cdd6de;
+  --ttl: #34c77b; --comp: #e07a5f; --grade: #f4c542;
+  --land-top: #0b355f; --land-top-2: #2f8bd0; --land-side: #041d38; --land-dim: #0a223d; --land-edge: #d4e2ee;
   --track: rgba(255, 255, 255, .08); --hover: rgba(255, 255, 255, .05);
-  --halo: #000; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(255, 255, 255, .4);
-  --road-hwy: #ffc857; --road-major: rgba(255, 255, 255, .8); --road-minor: rgba(215, 232, 250, .42); --road-case: rgba(2, 16, 34, .6); --rail: #e6eef5;
-  --glass: rgba(8, 32, 60, .72); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 6, 16, .45); --grid-dot: rgba(160, 200, 240, .09);
+  --halo: #021020; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(225, 238, 250, .78); --pin-halo: rgba(0, 6, 16, .6);
+  --road-hwy: rgba(255, 240, 210, .62); --road-major: rgba(230, 242, 255, .4); --road-minor: rgba(230, 242, 255, .2); --road-case: rgba(0, 8, 20, .3); --rail: rgba(230, 242, 255, .5);
+  --glass: rgba(8, 32, 60, .74); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 6, 16, .45); --grid-dot: rgba(160, 200, 240, .09);
 }
 /* 金牌啤酒：銀色罐身 ＋ 綠色主帶 #0b8e38 ＋ 紅色「金牌」#bd3a1c */
 [data-theme="gold"] {
-  --bg: #dfe6e7; --bg-glow: #ffffff;
-  --panel: rgba(255, 255, 255, .88); --panel-solid: #ffffff; --line: rgba(11, 142, 56, .22);
+  --bg: #e3e8e9; --bg-glow: #ffffff;
+  --panel: rgba(255, 255, 255, .9); --panel-solid: #ffffff; --line: rgba(11, 142, 56, .2);
   --text: #0f3320; --muted: #5a6e62;
   --accent: #bd3a1c; --accent-2: #0b8e38; --on-accent: #ffffff;
-  --ttl: #0b8e38; --comp: #a4adb0;
-  --land-top: #bfe0c8; --land-top-2: #0b8e38; --land-side: #0a5c27; --land-dim: #cfd7d9; --land-edge: #ffffff;
+  --ttl: #0b8e38; --comp: #4f78a8; --grade: #bd3a1c;
+  --land-top: #e1e8e4; --land-top-2: #86c79b; --land-side: #6d8778; --land-dim: #d3dadb; --land-edge: #ffffff;
   --track: rgba(0, 0, 0, .07); --hover: rgba(0, 0, 0, .04);
-  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .1); --town-edge: rgba(255, 255, 255, .9);
-  --road-hwy: #f0a92e; --road-major: #ffffff; --road-minor: rgba(255, 255, 255, .82); --road-case: rgba(16, 60, 34, .3); --rail: #36443d;
-  --glass: rgba(255, 255, 255, .78); --shadow: rgba(24, 56, 38, .2); --vignette: rgba(120, 140, 130, .18); --grid-dot: rgba(11, 90, 40, .1);
+  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .1); --town-edge: rgba(25, 65, 45, .55); --pin-halo: rgba(10, 40, 25, .35);
+  --road-hwy: rgba(60, 72, 66, .6); --road-major: rgba(60, 72, 66, .42); --road-minor: rgba(60, 72, 66, .22); --road-case: rgba(255, 255, 255, .7); --rail: rgba(40, 52, 46, .55);
+  --glass: rgba(255, 255, 255, .8); --shadow: rgba(24, 56, 38, .2); --vignette: rgba(120, 140, 130, .16); --grid-dot: rgba(11, 90, 40, .1);
 }
-/* 18天生啤酒（待提供產品圖後依罐身調整） */
+/* 18天生啤酒（海報）：深海藍綠底 #04221f→#0d5a50 ＋ 萊姆綠罐身 #6cbb1f ＋ 黃色腰帶 #f2c200 ＋ 冰塊藍 #9fe3d6 */
 [data-theme="d18"] {
-  --bg: #0b1f24; --bg-glow: #12505a;
-  --panel: rgba(13, 44, 51, .82); --panel-solid: #0f343c; --line: rgba(160, 230, 220, .16);
-  --text: #eefbf8; --muted: #9fc9c3;
-  --accent: #ff8a3d; --accent-2: #4fd1b5; --on-accent: #0b1f24;
-  --ttl: #4fd1b5; --comp: #7f969a;
-  --land-top: #1f7f78; --land-top-2: #4fd1b5; --land-side: #0b3f3d; --land-dim: #11303a; --land-edge: #ff8a3d;
+  --bg: #03201d; --bg-glow: #0d5a50;
+  --panel: rgba(5, 42, 38, .82); --panel-solid: #07322e; --line: rgba(150, 235, 215, .16);
+  --text: #effbf7; --muted: #9ccdc2;
+  --accent: #f2c200; --accent-2: #6cbb1f; --on-accent: #03201d;
+  --ttl: #9be15d; --comp: #f08c6a; --grade: #f2c200;
+  --land-top: #0a443e; --land-top-2: #46b9a3; --land-side: #021a17; --land-dim: #082c28; --land-edge: #bff3e8;
   --track: rgba(255, 255, 255, .08); --hover: rgba(255, 255, 255, .05);
-  --halo: #000; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(255, 255, 255, .4);
-  --road-hwy: #ffb36b; --road-major: rgba(255, 255, 255, .78); --road-minor: rgba(215, 250, 244, .4); --road-case: rgba(0, 20, 24, .6); --rail: #e8f5f2;
-  --glass: rgba(12, 42, 49, .74); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 10, 12, .45); --grid-dot: rgba(160, 230, 220, .08);
+  --halo: #01140f; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(205, 248, 238, .72); --pin-halo: rgba(0, 12, 10, .6);
+  --road-hwy: rgba(255, 246, 205, .6); --road-major: rgba(225, 255, 248, .38); --road-minor: rgba(225, 255, 248, .18); --road-case: rgba(0, 15, 12, .3); --rail: rgba(225, 255, 248, .48);
+  --glass: rgba(5, 40, 36, .76); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 10, 9, .45); --grid-dot: rgba(160, 235, 220, .08);
 }
-/* 金牌ONE啤酒：銀色罐身 ＋ 金色 ONE #c0850f ＋ 綠色字 #447a1c ＋ 紅星 #c8070b */
+/* 金牌ONE啤酒（海報）：金黃底 #f5b800 ＋ 綠色「台灣啤酒」#1f8a3c ＋ 金色 ONE #e0a100 ＋ 紅星 #d2232a ＋ 咖啡色立體字 #6b2e12 */
 [data-theme="one"] {
-  --bg: #e2e2e6; --bg-glow: #fbfbfc;
-  --panel: rgba(255, 255, 255, .88); --panel-solid: #ffffff; --line: rgba(192, 133, 15, .28);
-  --text: #2a2a1f; --muted: #6c6a5d;
-  --accent: #447a1c; --accent-2: #c0850f; --on-accent: #ffffff;
-  --ttl: #b07a0c; --comp: #a9abb0;
-  --land-top: #ece0c2; --land-top-2: #c0850f; --land-side: #6e4e0c; --land-dim: #d4d4d9; --land-edge: #ffffff;
-  --track: rgba(0, 0, 0, .07); --hover: rgba(0, 0, 0, .04);
-  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .1); --town-edge: rgba(255, 255, 255, .9);
-  --road-hwy: #e3a21a; --road-major: #ffffff; --road-minor: rgba(255, 255, 255, .82); --road-case: rgba(90, 64, 10, .3); --rail: #4a4636;
-  --glass: rgba(255, 255, 255, .78); --shadow: rgba(60, 50, 20, .18); --vignette: rgba(130, 125, 110, .18); --grid-dot: rgba(120, 90, 20, .1);
+  --bg: #fdf1cf; --bg-glow: #ffe08a;
+  --panel: rgba(255, 253, 246, .9); --panel-solid: #fffdf6; --line: rgba(190, 130, 10, .26);
+  --text: #3a2410; --muted: #7a6450;
+  --accent: #1f8a3c; --accent-2: #e0a100; --on-accent: #ffffff;
+  --ttl: #1f8a3c; --comp: #4f74a8; --grade: #d2232a;
+  --land-top: #fbf0cf; --land-top-2: #efb200; --land-side: #6b2e12; --land-dim: #ecdfbf; --land-edge: #ffffff;
+  --track: rgba(80, 50, 10, .08); --hover: rgba(80, 50, 10, .05);
+  --halo: #fffaf0; --ctx-stroke: rgba(90, 55, 20, .12); --town-edge: rgba(107, 46, 18, .5); --pin-halo: rgba(60, 30, 5, .35);
+  --road-hwy: rgba(95, 58, 25, .6); --road-major: rgba(95, 58, 25, .4); --road-minor: rgba(95, 58, 25, .2); --road-case: rgba(255, 252, 240, .7); --rail: rgba(95, 58, 25, .55);
+  --glass: rgba(255, 252, 242, .82); --shadow: rgba(110, 70, 10, .2); --vignette: rgba(170, 120, 30, .16); --grid-dot: rgba(150, 100, 10, .12);
 }
 
 * { box-sizing: border-box; }
@@ -181,12 +182,13 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; pa
 .region-label b { display: block; font-size: 15px; letter-spacing: .05em; }
 .region-label .pct { font-size: 26px; font-weight: 800; color: var(--ttl); line-height: 1.1; font-variant-numeric: tabular-nums; }
 .region-label .sub { font-size: 11px; color: var(--muted); }
-.town-label { position: absolute; transform: translate(-50%, -50%); font-size: 11px; color: var(--text); text-shadow: 0 1px 3px var(--halo), 0 0 6px var(--halo); pointer-events: none; white-space: nowrap; opacity: .85; }
+.town-label { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 500; color: var(--text); pointer-events: none; white-space: nowrap; letter-spacing: .04em;
+  text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 1px 8px var(--halo); }
 .town-label.has { font-weight: 700; }
-.road-label { position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); font-size: 10.5px; color: var(--text); white-space: nowrap; pointer-events: none;
-  text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); opacity: .82; letter-spacing: .04em; }
-.road-label.shield { transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; color: #3a2600; text-shadow: none; opacity: 1;
-  background: var(--road-hwy); border-radius: 5px; padding: 1px 5px; box-shadow: 0 2px 6px rgba(0,0,0,.3); letter-spacing: 0; }
+.road-label { position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); font-size: 10.5px; color: var(--text); white-space: nowrap; pointer-events: none; font-weight: 500;
+  text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); opacity: .72; letter-spacing: .04em; }
+.road-label.shield { transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; color: var(--text); text-shadow: none; opacity: .9;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; box-shadow: 0 2px 6px rgba(0,0,0,.3); letter-spacing: 0; }
 
 /* ===== Side panel ===== */
 .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -418,8 +420,8 @@ footer { padding: 4px 24px 24px; font-size: 11px; color: var(--muted); line-heig
 const THEMES = [
   { id: "classic", name: "經典台啤", sw: "linear-gradient(135deg,#096c3c 50%,#085d9f 50%)" },
   { id: "gold", name: "金牌啤酒", sw: "linear-gradient(135deg,#0b8e38 50%,#bd3a1c 50%)" },
-  { id: "d18", name: "18天生啤酒", sw: "linear-gradient(135deg,#1f7f78 50%,#ff8a3d 50%)" },
-  { id: "one", name: "金牌ONE啤酒", sw: "linear-gradient(135deg,#c0850f 50%,#447a1c 50%)" },
+  { id: "d18", name: "18天生啤酒", sw: "linear-gradient(135deg,#6cbb1f 50%,#0d5a50 50%)" },
+  { id: "one", name: "金牌ONE啤酒", sw: "linear-gradient(135deg,#efb200 50%,#1f8a3c 50%)" },
 ];
 const COUNTIES = ["台中市", "彰化縣", "南投縣"];
 const SHORT = { "台中市": "台中區", "彰化縣": "彰化區", "南投縣": "南投區" };
@@ -538,7 +540,8 @@ function viewSpec() {
     const has = new Set(DATA.stores.filter(s => s.county === state.drill && (!state.office || s.office === state.office) && (!state.town || s.town === state.town)).map(s => s.town));
     const focus = towns.filter(f => has.has(f.properties.TOWNNAME));
     const officeTowns = state.office ? new Set(DATA.stores.filter(s => s.county === state.drill && s.office === state.office).map(s => s.town)) : null;
-    return { mode: "drill", officeTowns, focus: focus.length ? focus : towns, solids: [{ key: "drill", outline: COUNTY_FEATS[state.drill], tops: towns, h: 16 }] };
+    const townFeat = state.town ? towns.find(f => f.properties.TOWNNAME === state.town) : null;
+    return { mode: "drill", officeTowns, townFeat, focus: focus.length ? focus : towns, solids: [{ key: "drill", outline: COUNTY_FEATS[state.drill], tops: towns, h: 16 }] };
   }
   const sel = state.region !== "all" ? state.region : null;
   return {
@@ -607,14 +610,16 @@ function buildScene(animate = false) {
       .attr("fill", d => {
         if (spec.mode === "drill") {
           if (spec.officeTowns && !spec.officeTowns.has(d.properties.TOWNNAME)) return css("--land-dim");
-          const a = agg(st.filter(s => s.town === d.properties.TOWNNAME));
-          return !a.n ? topC.darker(0.6) : isNaN(a.share) ? topC.darker(0.15) : shareColor(a.share);
+          const tn = d.properties.TOWNNAME;
+          const a = agg(DATA.stores.filter(s => s.county === state.drill && s.town === tn && (!state.office || s.office === state.office)));
+          const c = !a.n ? topC.darker(0.6) : isNaN(a.share) ? topC.darker(0.15) : shareColor(a.share);
+          return state.town && state.town !== tn ? d3.interpolateRgb(c, css("--land-dim"))(0.6) : c;  // 選了行政區：其他行政區淡化
         }
         const sel = state.region !== "all" ? state.region : null;
         return !sel || sel === d.properties.COUNTYNAME ? shareColor(agg(DATA.stores.filter(s => s.county === d.properties.COUNTYNAME)).share) : topC.darker(0.5);
       })
       .attr("stroke", spec.mode === "drill" ? css("--town-edge") : css("--land-edge"))
-      .attr("stroke-width", spec.mode === "drill" ? .8 : 1.6).attr("stroke-linejoin", "round")
+      .attr("stroke-width", spec.mode === "drill" ? 1.5 : 1.6).attr("stroke-linejoin", "round")
       .style("cursor", "pointer")
       .on("mousemove", (e, d) => spec.mode === "drill" ? showTownTip(e, d) : showCountyTip(e, d))
       .on("mouseleave", hideTip)
@@ -622,11 +627,15 @@ function buildScene(animate = false) {
         if (spec.mode === "drill") { state.town = state.town === d.properties.TOWNNAME ? null : d.properties.TOWNNAME; buildScene(); renderPanel(); }
         else drillTo(d.properties.COUNTYNAME);
       });
-    if (spec.mode === "drill") g.append("g").attr("class", "roads").attr("pointer-events", "none");
+    // 點選行政區後才畫道路（只畫在該行政區內），並強調該行政區邊界
+    if (spec.mode === "drill" && spec.townFeat) g.append("g").attr("class", "roads").attr("pointer-events", "none").attr("clip-path", "url(#townClip)");
     g.append("path").attr("class", "shine").attr("fill", "url(#topShade)").attr("pointer-events", "none");
+    if (spec.mode === "drill" && spec.townFeat) g.append("path").attr("class", "sel-edge").datum(spec.townFeat).attr("fill", "none")
+      .attr("stroke", css("--grade")).attr("stroke-width", 2.6).attr("stroke-linejoin", "round").attr("pointer-events", "none");
     if (state.region === sd.key || (spec.mode === "drill")) g.select(".tops").attr("filter", null);
   });
 
+  if (spec.townFeat) defs.append("clipPath").attr("id", "townClip").append("path");
   // 店家標記
   const markG = root.append("g").attr("class", "marks");
   const pinData = spec.mode === "drill" ? st : DATA.stores.filter(s => COUNTIES.includes(s.county) && (state.region === "all" || s.county === state.region));
@@ -635,11 +644,14 @@ function buildScene(animate = false) {
   const STEM = narrow() ? 10 : 16;
   const marks = markG.selectAll("g").data(pinData.filter(s => s.lat != null), s => s.id).join("g").attr("class", "mk");
   if (spec.mode === "drill") {
-    marks.append("ellipse").attr("rx", 5).attr("ry", 2).attr("fill", "rgba(0,0,0,.4)");
-    marks.append("line").attr("y1", 0).attr("y2", -STEM).attr("stroke", css("--muted")).attr("stroke-width", 1.4);
+    const sz = d => rScale(d.ttlFacings + (d.compFacings || 0));
+    marks.append("ellipse").attr("rx", 5).attr("ry", 2).attr("fill", css("--pin-halo"));
+    marks.append("line").attr("y1", 0).attr("y2", -STEM).attr("stroke", css("--pin-halo")).attr("stroke-width", 3);
+    marks.append("line").attr("y1", 0).attr("y2", -STEM).attr("stroke", css("--text")).attr("stroke-opacity", .7).attr("stroke-width", 1.3);
+    marks.append("circle").attr("cy", d => -STEM - sz(d)).attr("r", d => sz(d) + 2.4).attr("fill", css("--pin-halo")).attr("pointer-events", "none");
     marks.append("circle").attr("class", "head").attr("cy", d => -STEM - rScale(d.ttlFacings + (d.compFacings || 0)))
       .attr("r", d => rScale(d.ttlFacings + (d.compFacings || 0)))
-      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? "url(#gT)" : "url(#gC)").attr("stroke", d => d.grade === "A" ? acc : "#fff").attr("stroke-width", d => d.grade === "A" ? 2.4 : 1.4)
+      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? "url(#gT)" : "url(#gC)").attr("stroke", d => d.grade === "A" ? css("--grade") : "#fff").attr("stroke-width", d => d.grade === "A" ? 2.6 : 1.5)
       .attr("stroke-dasharray", d => isNaN(d.share) ? "2 2" : null)
       .style("cursor", "pointer")
       .on("mouseenter mousemove", (e, d) => showStoreTip(e, d)).on("mouseleave", hideTip)
@@ -649,7 +661,7 @@ function buildScene(animate = false) {
   }
 
   svg = { root, solidG, shadowG, marks, spec };
-  if (spec.mode === "drill") { loadRoads(state.drill); buildRoadLayer(); }
+  if (spec.townFeat) { loadRoads(state.drill); buildRoadLayer(); }
   document.getElementById("roadLabels").innerHTML = "";
   enableZoom(root, target);
   // 鏡頭動畫
@@ -719,16 +731,17 @@ function draw() {
     d3.select(this).selectAll(".sides path").attr("d", outline).attr("transform", d => `translate(0,${-h * (d.i - 1) / LAYERS})`);
     d3.select(this).selectAll(".tops path").attr("d", path).attr("transform", `translate(0,${-h})`);
     d3.select(this).select(".shine").attr("d", outline).attr("transform", `translate(0,${-h})`);
+    d3.select(this).select(".sel-edge").attr("d", path).attr("transform", `translate(0,${-h})`);
   });
   svg.shadowG.selectAll("path").attr("d", d => path(d.outline)).attr("transform", d => `translate(0,${12 + (elev[d.key] || 0) * .3})`);
-  if (svg.spec.mode === "drill") drawRoads();
+  if (svg.spec.townFeat) { svg.root.select("#townClip path").attr("d", path(svg.spec.townFeat)); drawRoads(); }
   const h = svg.spec.mode === "drill" ? (elev.drill || 0) : null;
   svg.marks.attr("transform", d => {
     const [x, y] = project([d.lng, d.lat]);
     return `translate(${x},${y - (h != null ? h : (elev[d.county] || 0))})`;
   });
   positionLabels();
-  if (svg.spec.mode === "drill") placeRoadLabels();
+  if (svg.spec.townFeat) placeRoadLabels();
 }
 
 /* ---------- 道路底圖（OpenStreetMap，依縮放程度顯示不同等級） ---------- */
@@ -788,7 +801,20 @@ function unTilt(sx, sy) {
   const dy = y3p * FOCAL / (cT * FOCAL + y3p * sT), p = FOCAL / (FOCAL - dy * sT);
   return [cam.x + dxp / p / cam.k, cam.y + dy / cam.k];
 }
-let roadCands = [];
+let roadCands = [], townRings = null, townRingsFor = null;
+/* 點是否在選定的行政區內（麥卡托座標） */
+function inTown(mx, my) {
+  const f = svg.spec.townFeat;
+  if (townRingsFor !== f) {
+    townRingsFor = f;
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    townRings = polys.map(pg => pg[0].map(c => merc(c)));
+    townRings.b = d3.geoPath(merc).bounds(f);
+  }
+  const b = townRings.b;
+  if (mx < b[0][0] || mx > b[1][0] || my < b[0][1] || my > b[1][1]) return false;
+  return townRings.some(r => d3.polygonContains(r, [mx, my]));
+}
 function drawRoads() {
   const g = svg.solidG.select(".roads"), base = ROADS[state.drill];
   roadCands = [];
@@ -812,7 +838,7 @@ function drawRoads() {
       if (i && i < n - 1 && Math.abs(sx - lx) + Math.abs(sy - ly) < 1.4) continue;
       d += (i ? "L" : "M") + sx.toFixed(1) + " " + sy.toFixed(1);
       lx = sx; ly = sy;
-      if (on && sx > 30 && sx < W - 30 && sy - h > 30 && sy - h < H - 30) on.push(sx, sy - h);
+      if (on && sx > 30 && sx < W - 30 && sy - h > 30 && sy - h < H - 30 && inTown(xy[i * 2], xy[i * 2 + 1])) on.push(sx, sy - h);
     }
     ds[r.c] = (ds[r.c] || "") + d;
     if (on && on.length >= 4) roadCands.push({ r, on });
@@ -908,8 +934,8 @@ function renderLegend(mode) {
   document.getElementById("legend").innerHTML = `
     <div class="row">區塊顏色＝台啤佔有率</div>
     <div class="row"><span>20%</span><span class="bar" style="background:linear-gradient(90deg,${d3.color(css("--land-top")).darker(.3)},${d3.color(css("--land-top-2")).brighter(.2)})"></span><span>80%</span></div>
-    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="border:2px solid var(--accent)"></span> A 級店</span><span class="it"><span class="dot" style="border:1.5px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
-    <div class="row hide-sm"><span class="it"><span class="road" style="background:var(--road-hwy)"></span>國道</span><span class="it"><span class="road" style="background:var(--road-major)"></span>省道・主要道路</span><span class="it"><span class="road" style="background:repeating-linear-gradient(90deg,var(--rail) 0 5px,transparent 5px 8px)"></span>鐵路</span></div>` : ""}`;
+    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="border:2px solid var(--grade)"></span> A 級店</span><span class="it"><span class="dot" style="border:1.5px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
+    ${state.town ? `<div class="row hide-sm"><span class="it"><span class="road" style="background:var(--road-hwy)"></span>國道</span><span class="it"><span class="road" style="background:var(--road-major)"></span>省道・主要道路</span><span class="it"><span class="road" style="background:repeating-linear-gradient(90deg,var(--rail) 0 5px,transparent 5px 8px)"></span>鐵路</span></div>` : ""}` : ""}`;
 }
 function updateHead() {
   const t = document.getElementById("mapTitle"), p = document.getElementById("mapHint"), b = document.getElementById("backBtn");
@@ -1089,15 +1115,15 @@ function renderPanel() {
     groups = COUNTIES.map(k => ({ k, label: SHORT[k], ...agg(DATA.stores.filter(s => s.county === k)) }));
   }
   document.getElementById("breakdown").innerHTML = groups.map(g => `
-    <div class="hbar click" data-k="${esc(g.k)}"${g.office ? ' data-office="1"' : ""} style="${state.town && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
-      <span class="track"><i class="t" style="width:${(g.share || 0) * 100}%"></i><i class="c" style="flex:1"></i></span>
+    <div class="hbar click" data-k="${esc(g.k)}"${g.office ? ' data-office="1"' : ""} style="${state.town && !g.office && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
+      <span class="track">${isNaN(g.share) ? "" : `<i class="t" style="width:${g.share * 100}%"></i><i class="c" style="flex:1"></i>`}</span>
       <span class="val">${isNaN(g.share) ? "未填" : Math.round(g.share * 100) + "%"}</span></div>`).join("");
 
   // 店型
   const types = d3.groups(st, s => s.type).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
   document.getElementById("byType").innerHTML = types.map(g => `
     <div class="hbar"><span class="name" title="${esc(g.k)}">${esc(g.k)} <span class="cnt">${g.n}</span></span>
-      <span class="track"><i class="t" style="width:${(g.share || 0) * 100}%"></i><i class="c" style="flex:1"></i></span>
+      <span class="track">${isNaN(g.share) ? "" : `<i class="t" style="width:${g.share * 100}%"></i><i class="c" style="flex:1"></i>`}</span>
       <span class="val">${isNaN(g.share) ? "未填" : Math.round(g.share * 100) + "%"}</span></div>`).join("") || '<div class="meta">無資料</div>';
 
   // 競品鋪貨率
@@ -1112,7 +1138,7 @@ function renderPanel() {
   document.getElementById("listCount").textContent = `${st.length} 家`;
   document.getElementById("storeList").innerHTML = sorted.map(s => `
     <div class="srow" data-id="${esc(s.id)}">${thumb(s)}<span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}</small></span>
-      <span class="mini"><i style="width:${(s.share || 0) * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i></span>
+      <span class="mini">${isNaN(s.share) ? "" : `<i style="width:${s.share * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i>`}</span>
       <span class="pct">${isNaN(s.share) ? '<small style="color:var(--muted);font-weight:400">未填</small>' : fmtP(s.share).replace(".0%", "%")}</span></div>`).join("");
 }
 function thumb(s) {
