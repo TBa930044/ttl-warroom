@@ -390,31 +390,34 @@ def main(xlsx_path):
     old = json.loads(old_file.read_text("utf-8")) if old_file.exists() and not REPLACE else {}
     merged = {s["id"]: s for s in old.get("stores", [])}
     added = replaced = kept_old = 0
+    def visit_dates(st):
+        """店家的拜訪日期集合（一天算一次拜訪）；舊版只記次數的佔位（legacyN）以最新拜訪日代替"""
+        out = set()
+        for r in st.get("recs") or []:
+            out.add(st.get("visit", "") if r.startswith("legacy") else r.split("|")[0])
+        if not out and st.get("visit"):
+            out.add(st["visit"])
+        return out
+
     for k, s in new_stores.items():
         o = merged.get(k)
-        o_recs = set(o.get("recs") or ([] if not o else [f"legacy{i}" for i in range(o.get("visits", 1))])) if o else set()
-        n_recs = recs[k]
-        if o and not o.get("recs"):
-            # 舊資料沒有拜訪識別：同一天的紀錄視為已計入
-            n_recs = {r for r in n_recs if r.split("|")[0] != o.get("visit")}
-        all_recs = o_recs | n_recs
-        # 舊版資料（2026-11-20～12-03 首次匯入）只記了次數（legacyN）：重抓到該期間的實際紀錄時，用實際紀錄取代佔位，避免重複計算
-        legacy = sorted(r for r in all_recs if r.startswith("legacy"))
-        real_in_range = [r for r in n_recs - o_recs if "2026-11-20" <= r.split("|")[0] <= "2026-12-03"]
-        for r in legacy[:len(real_in_range)]:
-            all_recs.discard(r)
+        dates = (visit_dates(o) if o else set()) | {r.split("|")[0] for r in recs[k]}
         if o is None:
             added += 1
-        elif (s["visit"], s["_ts"]) >= (o.get("visit", ""), o.get("ts", "")):
-            replaced += 1
+        elif s["visit"] >= o.get("visit", ""):
+            replaced += 1  # 同一天重抓 → 以這次匯出為準（含之後補傳的照片、修改）
         else:
             kept_old += 1
             s = o  # 現有資料比較新（例如重抓到舊檔），保留現有
         s = dict(s)
         s["ts"] = s.pop("_ts", s.get("ts", ""))
-        s["recs"] = sorted(all_recs)
-        s["visits"] = len(all_recs)
+        s["recs"] = sorted(dates)
+        s["visits"] = len(dates)
         merged[k] = s
+    for s in merged.values():  # 舊格式的拜訪紀錄一併轉成日期
+        if any("|" in r or r.startswith("legacy") for r in s.get("recs") or []):
+            s["recs"] = sorted(visit_dates(s))
+            s["visits"] = len(s["recs"])
     # 手動更正的地址也套用到這次沒被拜訪、沿用舊資料的店家
     for k, fixed in addr_fix.items():
         s = merged.get(k)

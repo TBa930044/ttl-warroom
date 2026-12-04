@@ -83,7 +83,7 @@ def try_click(page, el, out_path):
     return False
 
 
-SKIP_EXPORT = r"無照片|排程|進度|分析|直式"
+SKIP_EXPORT = r"無照片|排程|進度|分析|直式|純值"
 
 
 def search_range(page, date_from, date_to):
@@ -167,7 +167,7 @@ def export_variants(url, page):
             out += [("str_date", s_), ("end_date", e_)]
         return urlunsplit(parts._replace(query=urlencode(out, safe="[]~")))
 
-    return [("修改時間同拜訪區間、不限月份", build(True)), ("修改時間同拜訪區間", build(False))]
+    return [("修改時間同拜訪區間、不限月份", build(True)), ("修改時間同拜訪區間", build(False)), ("原始連結", url)]
 
 
 def valid_export(path):
@@ -218,11 +218,15 @@ def download_export(page, out_path):
         names = [t.strip() for t in page.locator("a, button").all_inner_texts() if t.strip()]
         print("頁面上的按鈕/連結文字：", names[:100])
         return False
-    # 先試看得到的，再試藏在下拉選單裡的
-    # 優先：文字剛好是「匯出」的按鈕 → 看得到的 → 其他
-    cands.sort(key=lambda c: (c[1]["text"].lstrip("+＋ ").strip() != "匯出", not c[1]["visible"]))
-    exact = [c for c in cands if c[1]["text"].lstrip("+＋ ").strip() == "匯出"]
-    if exact:
+    # 優先：「我的欄位」的「匯出(含圖)」（欄位已在業務王固定好）→ 文字剛好是「匯出」→ 看得到的 → 其他
+    clean = lambda t: t.lstrip("+＋ ").strip().replace("（", "(").replace("）", ")").replace(" ", "")
+    mine = [c for c in cands if clean(c[1]["text"]) == "匯出(含圖)"]
+    exact = [c for c in cands if clean(c[1]["text"]) == "匯出"]
+    cands.sort(key=lambda c: (clean(c[1]["text"]) != "匯出", not c[1]["visible"]))
+    if mine:
+        cands = mine[:1]
+        print("使用「我的欄位 → 匯出(含圖)」")
+    elif exact:
         cands = exact[:1]  # 有「匯出」就只用它，不去碰其他下載按鈕
     for i, (el, d) in enumerate(cands):
         print(f"嘗試 [{i}] {d['text'] or d['href']}")
