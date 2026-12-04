@@ -372,9 +372,9 @@ def fetch_photo(url):
                 im = Image.open(io.BytesIO(r.content))
                 w, h = im.size
                 fmt = im.format or "?"
-                ext = "png" if fmt == "PNG" else "jpg"
+                ext = "jpg"
                 data = r.content
-                if w > 800 or fmt not in ("JPEG", "PNG"):  # WebP 等格式 openpyxl 會轉成很大的 PNG → 先轉 JPEG  # 同外掛：當天剛上傳、網站還沒縮的大圖縮成寬 800
+                if w > 800 or fmt != "JPEG":  # 網站照片多為 PNG（每張約 1.3 MB）、WebP 會被 openpyxl 轉成 PNG → 一律轉 JPEG 0.85  # 同外掛：當天剛上傳、網站還沒縮的大圖縮成寬 800
                     im = im.convert("RGB")
                     if w > 800:
                         im = im.resize((800, round(h * 800 / w)), Image.LANCZOS)
