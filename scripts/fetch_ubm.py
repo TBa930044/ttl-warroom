@@ -268,7 +268,8 @@ def download_export(page, out_path):
 # ---------- 同外掛「我的欄位 → 匯出(含圖)」：逐頁讀報表網頁 ----------
 # 使用者在外掛固定好的基本欄位（2026-12-04 上傳的表頭），題目欄全部帶上
 MY_BASE = ["最後編輯人員", "月份", "店家型態", "型態代碼", "店家", "店家代碼", "通路別", "店家電話", "客戶手機",
-           "店家地址", "店家區域", "營業處", "業務員", "營業所/課", "打卡時間", "回報時間", "拜訪總時間"]
+           "店家地址", "店家區域", "營業處", "業務員", "營業所/課", "打卡時間", "回報時間", "拜訪總時間",
+           "最後修改時間"]  # 最後一欄不在外掛表頭裡：戰情室用來判斷問卷改過後以最新為準
 NOT_DATA = ["編輯", "PDF 預覽", "開啟照片"]
 
 # 在瀏覽器裡執行（沿用外掛 content.js 的表頭與格子解析）
@@ -370,13 +371,17 @@ def fetch_photo(url):
             if r.ok and r.content:
                 im = Image.open(io.BytesIO(r.content))
                 w, h = im.size
-                ext = "png" if im.format == "PNG" else "jpg"
+                fmt = im.format or "?"
+                ext = "png" if fmt == "PNG" else "jpg"
                 data = r.content
-                if w > 800:  # 同外掛：當天剛上傳、網站還沒縮的大圖縮成寬 800
-                    im = im.convert("RGB").resize((800, round(h * 800 / w)), Image.LANCZOS)
+                if w > 800 or fmt not in ("JPEG", "PNG"):  # WebP 等格式 openpyxl 會轉成很大的 PNG → 先轉 JPEG  # 同外掛：當天剛上傳、網站還沒縮的大圖縮成寬 800
+                    im = im.convert("RGB")
+                    if w > 800:
+                        im = im.resize((800, round(h * 800 / w)), Image.LANCZOS)
                     b = io.BytesIO(); im.save(b, "JPEG", quality=85); data = b.getvalue()
-                    w, h, ext = 800, round(h * 800 / w), "jpg"
-                return {"data": data, "w": w, "h": h, "ext": ext}
+                    w, h = im.size
+                    ext = "jpg"
+                return {"data": data, "w": w, "h": h, "ext": ext, "fmt": fmt, "orig": len(r.content)}
         except Exception:
             pass
     return None
@@ -454,7 +459,6 @@ def fetch_by_pages(page, out_path):
     meta = [next(h for h in H if h["name"] == n) for n in want]
     print(f"網頁表格 {len(H)} 欄；取用基本欄 {len(want) - len(q_cols)} 欄＋題目欄 {len(q_cols)} 欄")
     print("目前報表頁：", info.get("diag"))
-    print("網頁欄名：", [h["name"][:20] for h in H])
     if missing:
         print("⚠ 網頁上沒有這些基本欄：", missing)
     if "店家地址" not in want:
@@ -497,7 +501,10 @@ def fetch_by_pages(page, out_path):
             fail += 1
         else:
             photos.setdefault((r, c), []).append(ph)
-    print(f"照片完成 {len(jobs) - fail} 張" + (f"，{fail} 張抓不到" if fail else ""))
+    from collections import Counter
+    ok = [g for g in got if g]
+    print(f"照片完成 {len(ok)} 張" + (f"，{fail} 張抓不到" if fail else "")
+          + f"；格式 {dict(Counter(g['fmt'] for g in ok))}，原檔 {sum(g['orig'] for g in ok) / 1e6:.1f} MB → {sum(len(g['data']) for g in ok) / 1e6:.1f} MB")
     write_xlsx(out_path, meta, rows, photos)
     return True
 
