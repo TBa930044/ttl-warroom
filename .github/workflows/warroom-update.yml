@@ -55,13 +55,16 @@ jobs:
           else
             python -m playwright install --with-deps chromium
             python scripts/fetch_ubm.py "$RUNNER_TEMP/ubm.xlsx"
-            echo "file=$RUNNER_TEMP/ubm.xlsx" >> "$GITHUB_OUTPUT"
+            # 期間內沒有問卷時不會產生檔案 → 後面步驟略過
+            if [ -f "$RUNNER_TEMP/ubm.xlsx" ]; then echo "file=$RUNNER_TEMP/ubm.xlsx" >> "$GITHUB_OUTPUT"; fi
           fi
 
       - name: 轉成網頁資料
+        if: steps.src.outputs.file != ''
         run: python scripts/build_data.py "${{ steps.src.outputs.file }}"
 
       - name: 提交更新
+        if: steps.src.outputs.file != ''
         run: |
           git rm -q --cached --ignore-unmatch inbox/*.xlsx || true
           rm -f inbox/*.xlsx

@@ -15,6 +15,7 @@ import io
 import json
 import math
 import os
+import posixpath
 import re
 import sys
 import time
@@ -244,7 +245,8 @@ def extract_images(xlsx_path):
         rels = {}
         if rels_name in names:
             for rel in ET.fromstring(z.read(rels_name)):
-                rels[rel.get("Id")] = "xl/" + rel.get("Target").replace("../", "")
+                t = rel.get("Target")  # 相對（../media/x.jpg）或絕對（/xl/media/x.jpg，openpyxl 寫法）
+                rels[rel.get("Id")] = t.lstrip("/") if t.startswith("/") else posixpath.normpath(posixpath.join(posixpath.dirname(d), t))
         root = ET.fromstring(z.read(d))
         for anchor in root:
             frm = anchor.find("xdr:from", ns)
