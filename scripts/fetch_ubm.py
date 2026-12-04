@@ -519,15 +519,21 @@ def main(out_path):
             page.wait_for_selector("#loginForms", state="visible")
         page.fill("#user_account", account)
         page.fill("#user_pwd", pwd)
-        with page.expect_navigation():
-            page.click("#loginForms >> text=登入")
+        try:  # 首頁有時資源載入很久，等到頁面內容出現即可
+            with page.expect_navigation(wait_until="domcontentloaded", timeout=120_000):
+                page.click("#loginForms >> text=登入")
+        except PWTimeout:
+            pass
         if "/login" in page.url:
             sys.exit("登入失敗，請確認帳號密碼（或系統要求其他驗證）")
         print("登入成功")
 
         # 2) 打開問卷報表 → 填「紀錄時間」→ 按「搜尋」
-        page.goto(report_url(date_from, date_to))
-        page.wait_for_load_state("networkidle")
+        page.goto(report_url(date_from, date_to), wait_until="domcontentloaded", timeout=180_000)
+        try:
+            page.wait_for_load_state("networkidle", timeout=120_000)
+        except PWTimeout:
+            pass
         search_range(page, date_from, date_to)
 
         # 3) 同外掛「我的欄位 → 匯出(含圖)」逐頁讀網頁；不行才用網站匯出按鈕
