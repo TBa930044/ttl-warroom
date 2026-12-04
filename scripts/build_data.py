@@ -355,7 +355,8 @@ def main(xlsx_path):
             "type": norm(g(r, "type")) or norm(g(r, "type0")),
             "phone": norm(g(r, "phone")),
             "area": norm(g(r, "area")),
-            "office": norm(g(r, "office")),
+            # 匯出檔沒有「營業所/課」時，由店家區域推算（例：台中-大甲 → 大甲營業所）
+            "office": norm(g(r, "office")) or (lambda a: a.split("-", 1)[1] + "營業所" if "-" in a else "")(norm(g(r, "area"))),
             "sales": norm(g(r, "sales")).split("-")[0],
             "visit": norm(g(r, "visit"))[:10],
             "_ts": max(norm(g(r, "edited")), norm(g(r, "reported"))),  # 同日多筆時用來判斷哪筆最新
@@ -410,6 +411,14 @@ def main(xlsx_path):
             kept_old += 1
             s = o  # 現有資料比較新（例如重抓到舊檔），保留現有
         s = dict(s)
+        if o and s is not o:
+            # 這次匯出沒有的欄位（空白）沿用現有資料
+            for f in ("office", "sales", "phone", "area"):
+                if not s.get(f) and o.get(f):
+                    s[f] = o[f]
+            if not s.get("address") and o.get("address"):
+                for f in ("address", "county", "town", "lat", "lng", "precision"):
+                    s[f] = o.get(f)
         s["ts"] = s.pop("_ts", s.get("ts", ""))
         s["recs"] = sorted(dates)
         s["visits"] = len(dates)
