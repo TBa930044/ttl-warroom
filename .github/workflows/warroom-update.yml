@@ -4,7 +4,7 @@ on:
   schedule:
     # 台灣時間 週一～週五 08:17、10:17 … 22:17（每 2 小時，= UTC 00～14 點偶數時）
     # 避開整點：GitHub 在整點排程量大，可能延遲甚至略過
-    - cron: "17 0,2,4,6,8,10,12,14 * * 1-5"
+    - cron: "17 0,2,4,6,8,10,12,14 * * MON-FRI"
   workflow_dispatch:
     inputs:
       date_from:
