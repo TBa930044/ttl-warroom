@@ -183,6 +183,14 @@ def valid_export(path):
             elif hdr and r and any(r):
                 rows += 1
         print(f"   檔案 {os.path.getsize(path):,} bytes，表頭{'有' if hdr else '沒有'}「店家地址」，約 {rows} 列")
+        if not hdr:
+            # 診斷：問卷可能改版、欄位改名 → 只印出工作表名稱與前幾列的欄位標題（不含資料列內容）
+            wb = openpyxl.load_workbook(path, read_only=True)
+            for w in wb.worksheets:
+                print(f"   工作表「{w.title}」範圍 {w.dimensions}")
+                for i, r in enumerate(w.iter_rows(values_only=True, max_row=4)):
+                    cells = [str(c).strip()[:14] for c in r if c not in (None, "") and not re.search(r"\d{5,}", str(c))]
+                    print(f"     第{i + 1}列：", cells[:80])
         return hdr and rows > 0
     except Exception as e:
         print("   無法讀取為 Excel：", type(e).__name__)
