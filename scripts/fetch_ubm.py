@@ -300,7 +300,10 @@ JS_INFO = "() => {" + JS_HEADS + r"""
   if (!t) return null;
   const baseNames = [...document.querySelectorAll('#dynamic_button input[type=checkbox]')].map(i => clean(i.value));
   const ex = [...document.querySelectorAll('a')].map(a => a.getAttribute('href') || '').find(h => /\/horizontal\/1\/1\?/.test(h)) || '';
-  return { H: heads(t), baseNames, ex: ex ? new URL(ex, location.href).href : '' };
+  const all = [...t.querySelectorAll('tbody tr')];
+  const diag = { url: location.pathname + location.search.replace(/daterange=[^&]*/, 'daterange=…').slice(0, 300), anyTr: all.length,
+    tds: [...new Set(all.slice(0, 30).map(tr => tr.children.length))].join(','), pag: document.querySelectorAll('.pagination a').length };
+  return { H: heads(t), baseNames, diag, ex: ex ? new URL(ex, location.href).href : '' };
 }"""
 
 JS_PAGES = "async ([url, want, first, last]) => {" + JS_HEADS + r"""
@@ -315,10 +318,14 @@ JS_PAGES = "async ([url, want, first, last]) => {" + JS_HEADS + r"""
   }));
   return docs.map(d => {
     const maxp = Math.max(1, ...[...d.querySelectorAll('.pagination a')].map(a => +(((a.getAttribute('href') || '').match(/[?&]page=(\d+)/) || [])[1] || 0)));
-    const t = d.querySelector('#fixTable'); if (!t) return { maxp, rows: null };
+    const t = d.querySelector('#fixTable'); if (!t) return { maxp, rows: null, diag: { noTable: true, tables: d.querySelectorAll('table').length, title: clean((d.querySelector('title') || {}).textContent).slice(0, 30), len: d.body ? d.body.innerHTML.length : 0 } };
     const hh = heads(t), idx = want.map(n => hh.findIndex(h => h.name === n));
     const trs = [...t.querySelectorAll(':scope > tbody > tr')].filter(tr => tr.children.length === hh.length);
-    return { maxp, sig: trs.length ? clean(trs[0].textContent) + '|' + trs.length : '',
+    const all = [...t.querySelectorAll('tbody tr')];
+    const diag = { thead: t.querySelectorAll(':scope > thead > tr').length, nh: hh.length, directTr: t.querySelectorAll(':scope > tbody > tr').length,
+      anyTr: all.length, tds: [...new Set(all.slice(0, 30).map(tr => tr.children.length))].join(','), tables: d.querySelectorAll('table').length,
+      title: clean((d.querySelector('title') || {}).textContent).slice(0, 30) };
+    return { maxp, diag, sig: trs.length ? clean(trs[0].textContent) + '|' + trs.length : '',
       rows: trs.map(tr => ({ v: idx.map(i => i < 0 ? '' : cellText(tr.children[i])), p: idx.map(i => i < 0 ? [] : cellPics(tr.children[i])) })) };
   });
 }"""
@@ -446,6 +453,8 @@ def fetch_by_pages(page, out_path):
     want = [n for n in MY_BASE if n in names] + q_cols
     meta = [next(h for h in H if h["name"] == n) for n in want]
     print(f"網頁表格 {len(H)} 欄；取用基本欄 {len(want) - len(q_cols)} 欄＋題目欄 {len(q_cols)} 欄")
+    print("目前報表頁：", info.get("diag"))
+    print("網頁欄名：", [h["name"][:20] for h in H])
     if missing:
         print("⚠ 網頁上沒有這些基本欄：", missing)
     if "店家地址" not in want:
@@ -466,7 +475,7 @@ def fetch_by_pages(page, out_path):
             continue
         n = len(r["rows"] or [])
         score = (r["maxp"] if n else 0, n)
-        print(f"   {name}：第 1 頁 {n} 筆，共約 {r['maxp']} 頁")
+        print(f"   {name}：第 1 頁 {n} 筆，共約 {r['maxp']} 頁", r.get("diag"))
         if r["rows"] is not None and (best is None or score > best[0]):
             best = (score, name, lu)
     if best is None:
