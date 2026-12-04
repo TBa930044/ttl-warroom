@@ -453,7 +453,9 @@ def fetch_by_pages(page, out_path):
         return False
     H, base_names = info["H"], [n for n in info["baseNames"] if n not in NOT_DATA]
     names = [h["name"] for h in H]
-    q_cols = [h["name"] for h in H if h["top"] not in base_names and h["top"] not in NOT_DATA]
+    # 題目欄＝有子標題的欄（例：題目「店家型態」_「店家型態」＝細項型態，和基本欄「店家型態」同名，外掛會漏掉），
+    # 或標題不是基本欄的欄
+    q_cols = [h["name"] for h in H if h["sub"] or (h["top"] not in base_names and h["top"] not in NOT_DATA)]
     missing = [n for n in MY_BASE if n not in names]
     want = [n for n in MY_BASE if n in names] + q_cols
     meta = [next(h for h in H if h["name"] == n) for n in want]
