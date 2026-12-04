@@ -187,7 +187,7 @@ def valid_export(path):
             # 診斷：問卷可能改版、欄位改名 → 只印出工作表名稱與前幾列的欄位標題（不含資料列內容）
             wb = openpyxl.load_workbook(path, read_only=True)
             for w in wb.worksheets:
-                print(f"   工作表「{w.title}」範圍 {w.dimensions}")
+                print(f"   工作表「{w.title}」約 {w.max_row} 列 × {w.max_column} 欄")
                 for i, r in enumerate(w.iter_rows(values_only=True, max_row=4)):
                     cells = [str(c).strip()[:14] for c in r if c not in (None, "") and not re.search(r"\d{5,}", str(c))]
                     print(f"     第{i + 1}列：", cells[:80])
