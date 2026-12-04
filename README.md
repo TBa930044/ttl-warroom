@@ -10,8 +10,10 @@
 - 佔有率 = 台啤啤酒總排面數 ÷（台啤 + 競品啤酒總排面數）。競品排面「未填」的問卷不列入計算，畫面上會標註
 
 ## 資料更新
-`.github/workflows/warroom-update.yml` 在 **週一～週五 08:17～22:17（台灣時間）每 2 小時** 自動執行：
-1. `scripts/fetch_ubm.py` 登入業務王，下載問卷 134 **當天**的 Excel（要補抓過去的資料：Actions → 「戰情網頁資料更新」→ Run workflow，填起訖日；建議一次一個月，舊資料不會蓋掉較新的問卷）
+`.github/workflows/warroom-update.yml` 在 **週一～週五 08:17～22:17（台灣時間）每 2 小時** 自動執行
+（由 cron-job.org 準時呼叫 GitHub API 觸發，見下方「排程」；GitHub 內建排程保留但實際未觸發）：
+1. `scripts/fetch_ubm.py` 登入業務王，做法同「我的問卷匯出」外掛的「匯出(含圖)」：逐頁讀報表網頁，依表頭名稱取固定欄位
+   （程式內 `MY_BASE` 17 個基本欄＋最後修改時間＋全部題目欄），照片從格子連結下載，不受網站共用「調整顯示欄位」影響；抓**當天**資料（要補抓過去的資料：Actions → 「戰情網頁資料更新」→ Run workflow，填起訖日；建議一次一個月，舊資料不會蓋掉較新的問卷）
 2. `scripts/build_data.py` 與現有資料**合併**：同一家店以最新一筆問卷（含照片）為準，沒被拜訪的店保留；轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
 3. 有變動就自動 commit，GitHub Pages 隨即更新
 
@@ -20,6 +22,12 @@
 2. Settings → Secrets and variables → Actions → **Secrets** 新增：`UBM_ACCOUNT`（帳號）、`UBM_PASSWORD`（密碼）
 3. （選用）同頁 **Variables** 新增 `UBM_DATE_FROM`（拜訪起始日，預設今天）、`UBM_EXPORT_TEXT`（匯出按鈕文字）
 4. Actions → 「戰情網頁資料更新」→ Run workflow 先手動跑一次確認
+
+### 排程（cron-job.org）
+- cron-job.org 排程「戰情室更新」：週一～週五 8、10…22 點 17 分（Asia/Taipei），POST
+  `https://api.github.com/repos/TBa930044/ttl-warroom/actions/workflows/warroom-update.yml/dispatches`，body `{"ref":"main"}`
+- Header：`Authorization: Bearer <fine-grained token>`（只限本 repo、Actions: Read and write）、`Accept: application/vnd.github+json`
+- 成功回 204。token 到期前要在 GitHub 重新產生並換到 cron-job.org
 
 ### 手動備案
 把業務王匯出的 `.xlsx` 上傳到 `inbox/`（GitHub 網頁 Add file → Upload files），會自動更新網頁並刪除該檔。
