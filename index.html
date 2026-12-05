@@ -6,329 +6,293 @@
 <title>台啤餐飲通路戰情</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <style>
-/* ===== 主題（顏色取自產品罐身與海報） =====
-   原則：區塊（佔有率）用同一色系深淺；店家圓點用高對比色＋深色外圈；道路一律低調單色細線，不和圓點搶眼 */
-/* 經典台啤：CLASSIC 綠 #096c3c ＋ 罐身藍色條紋 #085d9f，深藍底 */
+/* ===== 主題（顏色取自產品罐身與海報）=====
+   版面原則：平面、細線分隔、字級與數字排版建立層次；不用玻璃霧面、光暈、漸層按鈕。
+   地圖：區塊（佔有率）用同色系深淺；店家圓點用實色＋底色描邊；道路低調細線。 */
 :root, [data-theme="classic"] {
-  --bg: #041526; --bg-glow: #0b3a66;
-  --panel: rgba(7, 30, 56, .84); --panel-solid: #0a2746; --line: rgba(150, 195, 235, .18);
-  --text: #eef4fa; --muted: #9cb3c9;
-  --accent: #3a9ce0; --accent-2: #0d8a4a; --on-accent: #ffffff;
-  --ttl: #34c77b; --comp: #e07a5f; --grade: #f4c542;
-  --land-top: #0b355f; --land-top-2: #2f8bd0; --land-side: #041d38; --land-dim: #0a223d; --land-edge: #d4e2ee;
-  --track: rgba(255, 255, 255, .08); --hover: rgba(255, 255, 255, .05);
-  --halo: #021020; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(225, 238, 250, .78); --pin-halo: rgba(0, 6, 16, .6);
+  --bg: #0c1823; --panel: #111f2c; --panel-solid: #111f2c; --line: rgba(205, 222, 240, .13); --rule: rgba(232, 240, 248, .82);
+  --text: #e9eff5; --muted: #8ea2b5;
+  --accent: #5aa9e0; --accent-2: #1a9b57; --on-accent: #08131c;
+  --ttl: #3cc47f; --comp: #e27a5d; --grade: #f0c04a;
+  --land-top: #123757; --land-top-2: #4590c9; --land-side: #07182a; --land-dim: #102231; --land-edge: rgba(236, 244, 250, .92);
+  --track: rgba(255, 255, 255, .07); --hover: rgba(255, 255, 255, .045);
+  --halo: #0c1823; --ctx-stroke: rgba(255, 255, 255, .07); --town-edge: rgba(225, 238, 250, .7); --pin-halo: rgba(0, 6, 16, .6);
   --road-hwy: rgba(255, 240, 210, .62); --road-major: rgba(230, 242, 255, .4); --road-minor: rgba(230, 242, 255, .2); --road-case: rgba(0, 8, 20, .3); --rail: rgba(230, 242, 255, .5);
-  --glass: rgba(8, 32, 60, .74); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 6, 16, .45); --grid-dot: rgba(160, 200, 240, .09);
+  --glass: #111f2c; --shadow: rgba(0, 0, 0, .45);
 }
 /* 金牌啤酒：銀色罐身 ＋ 綠色主帶 #0b8e38 ＋ 紅色「金牌」#bd3a1c */
 [data-theme="gold"] {
-  --bg: #e3e8e9; --bg-glow: #ffffff;
-  --panel: rgba(255, 255, 255, .9); --panel-solid: #ffffff; --line: rgba(11, 142, 56, .2);
-  --text: #0f3320; --muted: #5a6e62;
+  --bg: #eef1ee; --panel: #ffffff; --panel-solid: #ffffff; --line: rgba(19, 45, 30, .13); --rule: #13261b;
+  --text: #13261b; --muted: #5d6c63;
   --accent: #bd3a1c; --accent-2: #0b8e38; --on-accent: #ffffff;
   --ttl: #0b8e38; --comp: #4f78a8; --grade: #bd3a1c;
-  --land-top: #e1e8e4; --land-top-2: #86c79b; --land-side: #6d8778; --land-dim: #d3dadb; --land-edge: #ffffff;
-  --track: rgba(0, 0, 0, .07); --hover: rgba(0, 0, 0, .04);
-  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .1); --town-edge: rgba(25, 65, 45, .55); --pin-halo: rgba(10, 40, 25, .35);
+  --land-top: #e1e8e4; --land-top-2: #86c79b; --land-side: #8aa194; --land-dim: #dde2df; --land-edge: #ffffff;
+  --track: rgba(0, 0, 0, .065); --hover: rgba(0, 0, 0, .035);
+  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .09); --town-edge: rgba(25, 65, 45, .5); --pin-halo: rgba(10, 40, 25, .35);
   --road-hwy: rgba(60, 72, 66, .6); --road-major: rgba(60, 72, 66, .42); --road-minor: rgba(60, 72, 66, .22); --road-case: rgba(255, 255, 255, .7); --rail: rgba(40, 52, 46, .55);
-  --glass: rgba(255, 255, 255, .8); --shadow: rgba(24, 56, 38, .2); --vignette: rgba(120, 140, 130, .16); --grid-dot: rgba(11, 90, 40, .1);
+  --glass: #ffffff; --shadow: rgba(24, 56, 38, .16);
 }
-/* 18天生啤酒（海報）：深海藍綠底 #04221f→#0d5a50 ＋ 萊姆綠罐身 #6cbb1f ＋ 黃色腰帶 #f2c200 ＋ 冰塊藍 #9fe3d6 */
+/* 18天生啤酒（海報）：深海藍綠 #0d5a50 ＋ 萊姆綠罐身 #6cbb1f ＋ 黃色腰帶 #f2c200 */
 [data-theme="d18"] {
-  --bg: #03201d; --bg-glow: #0d5a50;
-  --panel: rgba(5, 42, 38, .82); --panel-solid: #07322e; --line: rgba(150, 235, 215, .16);
-  --text: #effbf7; --muted: #9ccdc2;
-  --accent: #f2c200; --accent-2: #6cbb1f; --on-accent: #03201d;
+  --bg: #06231f; --panel: #0a2d29; --panel-solid: #0a2d29; --line: rgba(170, 235, 220, .13); --rule: rgba(236, 250, 246, .82);
+  --text: #edf9f5; --muted: #93c3b8;
+  --accent: #f2c200; --accent-2: #6cbb1f; --on-accent: #06231f;
   --ttl: #9be15d; --comp: #f08c6a; --grade: #f2c200;
-  --land-top: #0a443e; --land-top-2: #46b9a3; --land-side: #021a17; --land-dim: #082c28; --land-edge: #bff3e8;
-  --track: rgba(255, 255, 255, .08); --hover: rgba(255, 255, 255, .05);
-  --halo: #01140f; --ctx-stroke: rgba(255, 255, 255, .08); --town-edge: rgba(205, 248, 238, .72); --pin-halo: rgba(0, 12, 10, .6);
+  --land-top: #0b4540; --land-top-2: #46b9a3; --land-side: #031915; --land-dim: #0a2d29; --land-edge: rgba(215, 250, 242, .9);
+  --track: rgba(255, 255, 255, .07); --hover: rgba(255, 255, 255, .045);
+  --halo: #06231f; --ctx-stroke: rgba(255, 255, 255, .07); --town-edge: rgba(205, 248, 238, .68); --pin-halo: rgba(0, 12, 10, .6);
   --road-hwy: rgba(255, 246, 205, .6); --road-major: rgba(225, 255, 248, .38); --road-minor: rgba(225, 255, 248, .18); --road-case: rgba(0, 15, 12, .3); --rail: rgba(225, 255, 248, .48);
-  --glass: rgba(5, 40, 36, .76); --shadow: rgba(0, 0, 0, .55); --vignette: rgba(0, 10, 9, .45); --grid-dot: rgba(160, 235, 220, .08);
+  --glass: #0a2d29; --shadow: rgba(0, 0, 0, .45);
 }
-/* 金牌ONE啤酒（海報）：金黃底 #f5b800 ＋ 綠色「台灣啤酒」#1f8a3c ＋ 金色 ONE #e0a100 ＋ 紅星 #d2232a ＋ 咖啡色立體字 #6b2e12 */
+/* 金牌ONE啤酒（海報）：金黃 #efb200 ＋ 綠色「台灣啤酒」#1f8a3c ＋ 紅星 #d2232a ＋ 咖啡色 #6b2e12 */
 [data-theme="one"] {
-  --bg: #fdf1cf; --bg-glow: #ffe08a;
-  --panel: rgba(255, 253, 246, .9); --panel-solid: #fffdf6; --line: rgba(190, 130, 10, .26);
+  --bg: #fbf4de; --panel: #fffdf6; --panel-solid: #fffdf6; --line: rgba(107, 46, 18, .14); --rule: #3a2410;
   --text: #3a2410; --muted: #7a6450;
   --accent: #1f8a3c; --accent-2: #e0a100; --on-accent: #ffffff;
   --ttl: #1f8a3c; --comp: #4f74a8; --grade: #d2232a;
-  --land-top: #fbf0cf; --land-top-2: #efb200; --land-side: #6b2e12; --land-dim: #ecdfbf; --land-edge: #ffffff;
-  --track: rgba(80, 50, 10, .08); --hover: rgba(80, 50, 10, .05);
-  --halo: #fffaf0; --ctx-stroke: rgba(90, 55, 20, .12); --town-edge: rgba(107, 46, 18, .5); --pin-halo: rgba(60, 30, 5, .35);
+  --land-top: #fbf0cf; --land-top-2: #efb200; --land-side: #8a5a2a; --land-dim: #efe5c8; --land-edge: #ffffff;
+  --track: rgba(80, 50, 10, .075); --hover: rgba(80, 50, 10, .04);
+  --halo: #fffdf6; --ctx-stroke: rgba(90, 55, 20, .11); --town-edge: rgba(107, 46, 18, .45); --pin-halo: rgba(60, 30, 5, .35);
   --road-hwy: rgba(95, 58, 25, .6); --road-major: rgba(95, 58, 25, .4); --road-minor: rgba(95, 58, 25, .2); --road-case: rgba(255, 252, 240, .7); --rail: rgba(95, 58, 25, .55);
-  --glass: rgba(255, 252, 242, .82); --shadow: rgba(110, 70, 10, .2); --vignette: rgba(170, 120, 30, .16); --grid-dot: rgba(150, 100, 10, .12);
+  --glass: #fffdf6; --shadow: rgba(110, 70, 10, .16);
 }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body {
-  background:
-    radial-gradient(900px 520px at 12% -8%, color-mix(in srgb, var(--accent) 22%, transparent), transparent 70%) fixed,
-    radial-gradient(1200px 760px at 70% 10%, var(--bg-glow), var(--bg) 72%) fixed, var(--bg);
-  color: var(--text);
+  background: var(--bg); color: var(--text);
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
-  min-height: 100vh;
-  transition: background .4s;
-  -webkit-font-smoothing: antialiased;
+  font-size: 14px; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased;
 }
-.num, .region-label .pct, .donut-center .big, .vs-item .v, .kpi .v, .hbar .val, .srow .pct { font-family: "Outfit", "Noto Sans TC", system-ui, sans-serif; letter-spacing: .01em; }
+.num, .region-label .pct, .hero .big, .kpi .v, .hbar .val, .srow .pct, .split-lab, .pres .val, #tip .share {
+  font-family: "IBM Plex Sans", "Noto Sans TC", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.serif { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 35%, transparent); border-radius: 8px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 35%, transparent); border-radius: 4px; }
 ::-webkit-scrollbar-track { background: transparent; }
 button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* ===== Header ===== */
+/* ===== 報頭 ===== */
 header {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px;
-  padding: 14px 24px; border-bottom: 1px solid var(--line); position: relative;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--panel-solid) 70%, transparent), transparent);
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px;
+  margin: 0 24px; padding: 18px 0 12px; border-bottom: 3px double var(--rule);
 }
-header::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--accent) 20%, var(--ttl) 50%, var(--accent-2) 80%, transparent); opacity: .55; }
-.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
-.brand-mark {
-  width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: none;
-  background: linear-gradient(145deg, var(--accent), var(--accent-2)); color: var(--on-accent);
-  box-shadow: 0 8px 20px -6px var(--shadow), inset 0 1px 0 rgba(255,255,255,.35);
-}
-.brand-mark svg { width: 24px; height: 24px; }
-.live { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 700; color: var(--ttl);
-  background: color-mix(in srgb, var(--ttl) 14%, transparent); border: 1px solid color-mix(in srgb, var(--ttl) 35%, transparent);
-  padding: 1px 8px 1px 7px; border-radius: 999px; margin-right: 8px; vertical-align: 1px; }
-.live i { width: 6px; height: 6px; border-radius: 50%; background: var(--ttl); box-shadow: 0 0 0 0 var(--ttl); animation: pulse 2s infinite; }
-@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ttl) 70%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
-.brand h1 { font-size: 20px; margin: 0; font-weight: 900; letter-spacing: .08em; }
-.brand p { margin: 3px 0 0; font-size: 12px; color: var(--muted); }
-.controls { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.ctl-label { font-size: 12px; color: var(--muted); margin-right: 4px; }
+.brand { margin-right: auto; min-width: 0; }
+.kicker { font-size: 11px; letter-spacing: .18em; color: var(--muted); font-weight: 500; }
+.brand h1 { font-family: "Noto Serif TC", serif; font-size: 26px; line-height: 1.2; margin: 2px 0 4px; font-weight: 900; letter-spacing: .06em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.brand p .sep { margin: 0 7px; opacity: .6; }
+.live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ttl); margin-right: 5px; vertical-align: 1px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.controls > label { display: flex; align-items: center; }
+.ctl-label { font-size: 12px; color: var(--muted); margin-right: 6px; }
 select.region {
-  appearance: none; background: var(--panel-solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23aaa' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 12px center;
-  border: 1px solid var(--line); border-radius: 12px; padding: 8px 36px 8px 14px; font-weight: 700; font-size: 15px; cursor: pointer;
-  box-shadow: 0 6px 16px -10px var(--shadow); transition: border-color .2s;
+  appearance: none; background: var(--panel-solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border: 1px solid var(--line); border-radius: 4px; padding: 6px 30px 6px 10px; font-weight: 700; font-size: 14px; cursor: pointer;
 }
-select.region:hover, select.region:focus { border-color: var(--accent); outline: none; }
-.themes { display: flex; gap: 4px; background: var(--panel-solid); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+select.region:hover, select.region:focus { border-color: var(--muted); outline: none; }
+.themes { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 4px; padding: 2px; }
 .themes button {
-  border: 0; background: transparent; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px;
+  border: 0; background: transparent; border-radius: 3px; padding: 4px 8px; cursor: pointer; font-size: 12px;
   display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap;
 }
 .themes button.on { background: var(--track); color: var(--text); font-weight: 700; }
 .themes button:not(.on) span.t { display: none; }
 .themes button:not(.on):hover { background: var(--hover); }
-.swatch { width: 14px; height: 14px; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.25); }
+.swatch { width: 12px; height: 12px; border-radius: 2px; }
 
-/* ===== Layout ===== */
-main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px 24px 24px; }
-.card {
-  background: linear-gradient(180deg, color-mix(in srgb, var(--text) 4%, transparent), transparent 160px), var(--panel);
-  border: 1px solid var(--line); border-radius: 18px; backdrop-filter: blur(10px);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, white 7%, transparent), 0 24px 48px -28px var(--shadow);
-}
-.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 120px); min-height: 560px; overflow: hidden;
-  background-image: radial-gradient(var(--grid-dot) 1px, transparent 1.4px), linear-gradient(180deg, color-mix(in srgb, var(--text) 3%, transparent), transparent 200px);
-  background-size: 22px 22px, auto; background-color: var(--panel); }
-.map-card::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 2; border-radius: inherit;
-  background: radial-gradient(120% 90% at 50% 45%, transparent 55%, var(--vignette)); }
+/* ===== 版面 ===== */
+main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; padding: 18px 24px 24px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 130px); min-height: 560px; overflow: hidden; }
 #map { position: absolute; inset: 0; }
-#map svg { width: 100%; height: 100%; display: block; }
+#map svg { width: 100%; height: 100%; display: block; touch-action: pan-y; }
 #labels { position: absolute; inset: 0; pointer-events: none; }
-.map-head { position: absolute; left: 18px; top: 16px; z-index: 3; pointer-events: none; }
-.map-head h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: .06em; text-shadow: 0 2px 12px var(--shadow); }
-.map-head p { margin: 4px 0 0; font-size: 13px; color: var(--muted); text-shadow: 0 0 4px var(--halo), 0 0 8px var(--halo); }
-.zoomhint { font-size: 11px !important; opacity: .7; }
-.zoom-btns { position: absolute; right: 14px; top: 14px; z-index: 4; display: flex; flex-direction: column; gap: 6px; }
-.zoom-btns { background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 4px; gap: 2px !important; backdrop-filter: blur(12px); box-shadow: 0 10px 24px -12px var(--shadow); }
-.zoom-btns button { width: 34px; height: 34px; border-radius: 10px; border: 0; background: transparent; cursor: pointer; font-size: 16px; line-height: 1; transition: background .15s; }
-.zoom-btns button:hover { background: var(--track); color: var(--accent); }
-#map svg { touch-action: pan-y; }
-.region-label.compact { padding: 4px 9px 5px; border-radius: 9px; }
-.region-label.compact b { display: inline; font-size: 12px; margin-right: 4px; }
-.region-label.compact .pct { display: inline; font-size: 16px; }
-.region-label.compact .sub { display: none; }
-.region-label.moved::after { display: none; }
-.town-label.hidden { visibility: hidden; }
+.map-head { position: absolute; left: 18px; top: 14px; z-index: 3; pointer-events: none; }
+.map-head h2 { margin: 0; font-family: "Noto Serif TC", serif; font-size: 24px; font-weight: 900; letter-spacing: .05em;
+  text-shadow: 0 0 3px var(--halo), 0 0 8px var(--halo); }
+.map-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
+.zoomhint { font-size: 11px !important; opacity: .75; }
+.zoom-btns { position: absolute; right: 12px; top: 12px; z-index: 4; display: flex; flex-direction: column;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; }
+.zoom-btns button { width: 32px; height: 32px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--muted); }
+.zoom-btns button + button { border-top: 1px solid var(--line); }
+.zoom-btns button:hover { color: var(--text); background: var(--hover); }
+.zoom-btns svg { width: 14px; height: 14px; }
 .back-btn {
-  pointer-events: auto; margin-top: 10px; border: 1px solid var(--line); background: var(--glass); backdrop-filter: blur(10px);
-  border-radius: 999px; padding: 6px 14px; cursor: pointer; font-size: 13px; display: none; box-shadow: 0 8px 18px -10px var(--shadow); transition: border-color .2s, color .2s;
+  pointer-events: auto; margin-top: 8px; border: 1px solid var(--line); background: var(--panel-solid);
+  border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 12px; display: none;
 }
-.back-btn:hover { border-color: var(--accent); color: var(--accent); }
-.legend { position: absolute; left: 16px; bottom: 14px; z-index: 3; font-size: 12px; color: var(--muted); display: flex; flex-direction: column; gap: 6px;
-  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; backdrop-filter: blur(12px); box-shadow: 0 10px 24px -14px var(--shadow); }
-.legend .road { display: inline-block; width: 18px; height: 4px; border-radius: 2px; vertical-align: middle; margin-right: 5px; box-shadow: 0 0 0 1px var(--road-case); }
-.legend .bar { width: 160px; height: 8px; border-radius: 4px; }
+.back-btn:hover { border-color: var(--muted); }
+.legend { position: absolute; left: 14px; bottom: 12px; z-index: 3; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 5px;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.legend .road { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; box-shadow: 0 0 0 1px var(--road-case); }
+.legend .bar { width: 140px; height: 6px; }
 .legend .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; column-gap: 12px; }
-.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
-.attr { position: absolute; right: 12px; bottom: 8px; font-size: 10px; color: var(--muted); opacity: .7; z-index: 3; }
+.legend .row:first-child { color: var(--text); font-weight: 500; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; vertical-align: -1px; }
+.attr { position: absolute; right: 10px; bottom: 6px; font-size: 10px; color: var(--muted); opacity: .7; z-index: 3; }
 
-.region-label {
-  position: absolute; transform: translate(-50%, -100%); text-align: center; pointer-events: none;
-  background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 7px 14px 9px;
-  box-shadow: 0 14px 30px -12px var(--shadow), inset 0 1px 0 color-mix(in srgb, white 10%, transparent); white-space: nowrap; transition: opacity .3s;
-  backdrop-filter: blur(12px) saturate(1.3);
-}
-.region-label .mbar { display: flex; height: 4px; border-radius: 2px; overflow: hidden; margin: 5px auto 3px; width: 100%; min-width: 120px; background: var(--comp); }
-.region-label .mbar i { background: var(--ttl); }
-.region-label.compact .mbar { display: none; }
-.region-label::after {
-  content: ""; position: absolute; left: 50%; bottom: -7px; width: 12px; height: 12px; transform: translateX(-50%) rotate(45deg);
-  background: var(--glass); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); backdrop-filter: blur(12px);
-}
-.region-label b { display: block; font-size: 15px; letter-spacing: .05em; }
-.region-label .pct { font-size: 26px; font-weight: 800; color: var(--ttl); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.region-label { position: absolute; transform: translate(-50%, -100%); text-align: center; pointer-events: none; white-space: nowrap; transition: opacity .3s;
+  text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 10px var(--halo); }
+.region-label b { display: block; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+.region-label .pct { font-size: 30px; font-weight: 600; line-height: 1.05; letter-spacing: -.01em; }
 .region-label .sub { font-size: 11px; color: var(--muted); }
+.region-label.compact b { display: inline; font-size: 12px; margin-right: 4px; }
+.region-label.compact .pct { display: inline; font-size: 17px; }
+.region-label.compact .sub { display: none; }
 .town-label { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 500; color: var(--text); pointer-events: none; white-space: nowrap; letter-spacing: .04em;
-  text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo), 0 1px 8px var(--halo); }
+  text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); }
 .town-label.has { font-weight: 700; }
+.town-label .n { font-family: "IBM Plex Sans", sans-serif; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.town-label.hidden { visibility: hidden; }
 .road-label { position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); font-size: 10.5px; color: var(--text); white-space: nowrap; pointer-events: none; font-weight: 500;
   text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); opacity: .72; letter-spacing: .04em; }
-.road-label.shield { transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; color: var(--text); text-shadow: none; opacity: .9;
-  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; box-shadow: 0 2px 6px rgba(0,0,0,.3); letter-spacing: 0; }
+.road-label.shield { transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; text-shadow: none; opacity: .9;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 2px; padding: 0 4px; letter-spacing: 0; }
 
-/* ===== Side panel ===== */
-.side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.section { padding: 16px 18px; }
-.section h3 { margin: 0 0 14px; font-size: 14px; color: var(--text); font-weight: 700; letter-spacing: .08em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
-.section h3 > span:first-child { display: inline-flex; align-items: center; gap: 8px; }
-.section h3 > span:first-child::before { content: ""; width: 4px; height: 14px; border-radius: 2px; background: linear-gradient(var(--ttl), var(--accent)); }
-.section h3 small { font-size: 11px; color: var(--muted); font-weight: 500; letter-spacing: .02em; }
-.share-hero { display: grid; grid-template-columns: 150px 1fr; gap: 16px; align-items: center; }
-.donut-wrap { position: relative; width: 150px; height: 150px; }
-.donut-center { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
-.donut-center .big { font-size: 30px; font-weight: 800; color: var(--ttl); line-height: 1; font-variant-numeric: tabular-nums; }
-.donut-center .cap { font-size: 11px; color: var(--muted); margin-top: 4px; }
-.vs { display: flex; flex-direction: column; gap: 10px; }
-.vs-item { border-left: 4px solid; padding: 2px 0 2px 12px; border-radius: 2px; }
-.vs-item .k { font-size: 12px; color: var(--muted); }
-.vs-item .v { font-size: 30px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.15; }
-.vs-item .n { font-size: 12px; color: var(--muted); }
-.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 14px; }
-.kpi { background: linear-gradient(180deg, var(--track), var(--hover)); border: 1px solid color-mix(in srgb, var(--line) 60%, transparent); border-radius: 12px; padding: 9px 11px; }
+/* ===== 右側：細線分段，不用卡片 ===== */
+.side { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.section { border-top: 2px solid var(--rule); padding-top: 10px; }
+.section h3 { margin: 0 0 14px; font-size: 15px; font-weight: 700; letter-spacing: .04em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.section h3 small { font-size: 11px; color: var(--muted); font-weight: 400; letter-spacing: 0; text-align: right; }
+.key i { display: inline-block; width: 8px; height: 8px; margin: 0 3px 0 8px; vertical-align: 0; }
+
+.hero .big { font-size: 56px; font-weight: 600; line-height: 1; color: var(--ttl); letter-spacing: -.02em; }
+.hero .cap { font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+.split { position: relative; display: flex; height: 10px; background: var(--comp); }
+.split .t { background: var(--ttl); transition: width .5s ease; }
+.split .mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--text); opacity: .7; }
+.split-lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.split-lab b { font-family: "Noto Sans TC", sans-serif; font-weight: 700; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.kpi { padding: 8px 10px 9px; }
+.kpi + .kpi { border-left: 1px solid var(--line); }
+.kpi:first-child { padding-left: 0; }
 .kpi .k { font-size: 11px; color: var(--muted); }
-.kpi .v { font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
-.warnbox { display: none; margin-top: 12px; font-size: 12px; line-height: 1.5; border: 1px solid var(--accent); color: var(--text); background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 10px; padding: 8px 10px; }
+.kpi .v { font-size: 22px; font-weight: 600; line-height: 1.25; }
+.warnbox { display: none; margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--muted); border-left: 2px solid var(--grade); padding: 1px 0 1px 10px; }
+.warnbox b { color: var(--text); font-weight: 700; }
 .warnbox.show { display: block; }
-.def { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.5; }
+.def { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.6; opacity: .85; }
 
-.hbar { display: grid; grid-template-columns: 104px 1fr 44px; gap: 10px; align-items: center; font-size: 13px; padding: 4px 6px; margin: 0 -6px 2px; border-radius: 8px; cursor: default; }
-.hbar.click:hover { background: var(--hover); }
+.hbar { display: grid; grid-template-columns: 112px 1fr 40px; gap: 12px; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.hbar:last-child { border-bottom: 0; }
 .hbar.click { cursor: pointer; }
 .hbar.click:hover .name { color: var(--accent); }
 .hbar .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hbar .track { display: flex; height: 12px; border-radius: 999px; overflow: hidden; background: var(--track); gap: 2px; }
-.hbar .t { background: linear-gradient(90deg, color-mix(in srgb, var(--ttl) 75%, black), var(--ttl)); border-radius: 999px; transition: width .6s cubic-bezier(.2,.8,.2,1); }
-.hbar .c { background: color-mix(in srgb, var(--comp) 70%, transparent); border-radius: 999px; }
-.hbar .val { text-align: right; font-variant-numeric: tabular-nums; font-weight: 700; }
-.hbar .cnt { font-size: 10px; color: var(--muted); font-weight: 400; }
-.pres { display: grid; grid-template-columns: 76px 1fr 40px; gap: 8px; align-items: center; font-size: 12px; margin-bottom: 6px; }
-.pres .track { height: 8px; border-radius: 4px; background: var(--track); overflow: hidden; }
-.pres .fill { height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--comp) 60%, transparent), var(--comp)); border-radius: 4px; }
-.pres .val { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.hbar .track { position: relative; display: flex; height: 8px; background: var(--track); }
+.hbar .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: .55; }
+.hbar .t { background: var(--ttl); transition: width .5s ease; }
+.hbar .c { background: color-mix(in srgb, var(--comp) 78%, transparent); }
+.hbar .val { text-align: right; font-weight: 600; }
+.hbar .cnt { font-size: 11px; color: var(--muted); font-family: "IBM Plex Sans", sans-serif; margin-left: 2px; }
+.pres { display: grid; grid-template-columns: 84px 1fr 36px; gap: 12px; align-items: center; font-size: 13px; padding: 4px 0; }
+.pres .track { height: 6px; background: var(--track); }
+.pres .fill { height: 100%; background: var(--comp); }
+.pres .val { text-align: right; color: var(--muted); }
 
-.list-tools { display: flex; gap: 6px; margin-bottom: 10px; }
-.chip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 4px 10px; font-size: 12px; cursor: pointer; color: var(--muted); }
-.chip { transition: all .15s; }
-.chip:hover { color: var(--text); border-color: var(--accent); }
-.chip.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; box-shadow: 0 6px 14px -8px var(--accent); }
-.store-list { max-height: 420px; overflow: auto; margin: 0 -6px; }
-.srow { display: grid; grid-template-columns: 40px 1fr 60px 48px; gap: 10px; align-items: center; padding: 6px; border-radius: 10px; cursor: pointer; font-size: 13px; transition: background .15s; }
-.srow .th { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; background: var(--track); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); }
-.srow .nm small { display: block; margin: 1px 0 0 !important; font-size: 11px; }
+.list-tools { display: flex; gap: 16px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.chip { border: 0; background: transparent; padding: 4px 0 6px; font-size: 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.chip:hover { color: var(--text); }
+.chip.on { color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
+.store-list { max-height: 440px; overflow: auto; }
+.srow { display: grid; grid-template-columns: 38px 1fr 56px 46px; gap: 10px; align-items: center; padding: 6px 4px; cursor: pointer; font-size: 13px; border-bottom: 1px solid var(--line); }
 .srow:hover { background: var(--hover); }
+.srow .th { width: 38px; height: 38px; border-radius: 2px; object-fit: cover; background: var(--track); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); }
 .srow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.srow .nm small { color: var(--muted); margin-left: 6px; }
-.grade { display: inline-block; font-size: 10px; font-weight: 900; border-radius: 4px; padding: 0 4px; margin-right: 4px; background: var(--accent); color: var(--on-accent); vertical-align: 1px; }
-.grade.B, .grade.C { background: var(--muted); }
-.mini { display: flex; height: 6px; border-radius: 3px; overflow: hidden; background: var(--track); }
-.srow .pct { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.srow .nm small { display: block; font-size: 11px; color: var(--muted); }
+.grade { display: inline-block; font-size: 10px; font-weight: 700; border: 1px solid var(--grade); color: var(--grade); border-radius: 2px; padding: 0 3px; margin-right: 5px; line-height: 1.35; vertical-align: 1px; font-family: "IBM Plex Sans", sans-serif; }
+.grade.B, .grade.C { border-color: var(--muted); color: var(--muted); }
+.mini { display: flex; height: 5px; background: var(--track); }
+.srow .pct { text-align: right; font-weight: 600; }
 
-/* ===== Tooltip ===== */
+/* ===== 提示框 ===== */
 #tip {
-  position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .15s;
-  background: var(--glass); border: 1px solid var(--line); border-radius: 16px; width: 290px; overflow: hidden;
-  box-shadow: 0 24px 48px -16px var(--shadow), inset 0 1px 0 color-mix(in srgb, white 10%, transparent);
-  backdrop-filter: blur(16px) saturate(1.4); transform: translateY(4px); transition: opacity .15s, transform .15s;
+  position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .12s;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; width: 280px; overflow: hidden;
+  box-shadow: 0 10px 28px -12px var(--shadow);
 }
-#tip.show { transform: none; }
 #tip.show { opacity: 1; }
-#tip .ph { height: 168px; margin: 8px 8px 0; border-radius: 11px; background: var(--track) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12px; box-shadow: inset 0 -40px 40px -30px rgba(0,0,0,.35); }
-#tip .bd { padding: 10px 12px 12px; }
-#tip .tt { font-weight: 900; font-size: 15px; }
+#tip .ph { height: 158px; background: var(--track) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+#tip .bd { padding: 9px 12px 11px; }
+#tip .tt { font-weight: 700; font-size: 15px; }
 #tip .meta { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
-#tip .share { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; font-variant-numeric: tabular-nums; }
-#tip .mini { height: 8px; border-radius: 999px; gap: 2px; }
-#tip .mini i { border-radius: 999px; }
-#tip .warn { font-size: 11px; color: var(--accent); margin-top: 6px; }
+#tip .share { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+#tip .mini { height: 6px; }
+#tip .warn { font-size: 11px; color: var(--grade); margin-top: 6px; }
 
-/* ===== Modal ===== */
-#modal { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.55); backdrop-filter: blur(6px); display: none; place-items: center; padding: 16px; }
+/* ===== 店家詳細 ===== */
+#modal { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .55); display: none; place-items: center; padding: 16px; }
 #modal.show { display: grid; }
-.mbox { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 20px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.6); width: min(920px, 100%); max-height: 90vh; overflow: auto; padding: 20px 22px; position: relative; }
-.mclose { position: absolute; right: 14px; top: 12px; border: 0; background: var(--track); width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 18px; }
-.mbox h2 { margin: 0 40px 4px 0; font-size: 22px; }
+.mbox { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 6px; width: min(920px, 100%); max-height: 90vh; overflow: auto; padding: 22px 24px; position: relative; }
+.mclose { position: absolute; right: 12px; top: 10px; border: 1px solid var(--line); background: transparent; width: 32px; height: 32px; border-radius: 4px; cursor: pointer; font-size: 18px; line-height: 1; color: var(--muted); }
+.mclose:hover { color: var(--text); }
+.mbox h2 { margin: 0 40px 6px 0; font-family: "Noto Serif TC", serif; font-size: 24px; font-weight: 900; }
 .mbox .meta { color: var(--muted); font-size: 13px; }
-.mgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 16px 0; }
-.items { font-size: 13px; line-height: 1.9; }
-.tag { display: inline-block; border-radius: 6px; padding: 0 7px; margin: 0 4px 4px 0; font-size: 12px; background: var(--track); }
-.tag.ttl { background: color-mix(in srgb, var(--ttl) 25%, transparent); }
-.gallery h4 { font-size: 13px; color: var(--muted); margin: 16px 0 8px; font-weight: 500; }
-.gallery .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 8px; }
-.gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 12px; cursor: zoom-in; background: var(--track); transition: transform .2s, box-shadow .2s; }
-.gallery img:hover { transform: translateY(-2px); box-shadow: 0 12px 24px -12px var(--shadow); }
-#lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.9); display: none; place-items: center; cursor: zoom-out; padding: 16px; }
+.mgrid { display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mgrid .kpi:first-child { padding-left: 0; }
+.items { font-size: 13px; line-height: 2; }
+.tag { display: inline-block; border: 1px solid var(--line); border-radius: 2px; padding: 0 6px; margin: 0 4px 4px 0; font-size: 12px; line-height: 1.6; }
+.tag.ttl { border-color: color-mix(in srgb, var(--ttl) 60%, transparent); color: var(--ttl); }
+.gallery h4 { font-size: 13px; color: var(--muted); margin: 18px 0 8px; font-weight: 500; border-top: 1px solid var(--line); padding-top: 10px; }
+.gallery .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+.gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 2px; cursor: zoom-in; background: var(--track); }
+.gallery img:hover { opacity: .88; }
+#lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .92); display: none; place-items: center; cursor: zoom-out; padding: 16px; }
 #lightbox.show { display: grid; }
-#lightbox img { max-width: 100%; max-height: 92vh; border-radius: 8px; }
+#lightbox img { max-width: 100%; max-height: 92vh; }
 
-footer { padding: 4px 24px 24px; font-size: 11px; color: var(--muted); line-height: 1.7; opacity: .85; }
+footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); line-height: 1.7; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); letter-spacing: .1em; }
-.loading::before { content: ""; width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--track); border-top-color: var(--ttl); animation: spin 1s linear infinite; position: absolute; margin-top: -54px; }
-@keyframes spin { to { transform: rotate(360deg); } }
-.mk circle.head { transition: transform .18s; transform-box: fill-box; transform-origin: center; }
-.mk:hover circle.head { transform: scale(1.35); }
+.mk circle.head { transition: transform .15s; transform-box: fill-box; transform-origin: center; }
+.mk:hover circle.head { transform: scale(1.3); }
 
 @media (max-width: 1100px) {
   main { grid-template-columns: 1fr; }
   .map-card { position: relative; top: 0; height: 68vh; min-height: 480px; }
 }
 @media (max-width: 640px) {
+  header { margin: 0 16px; padding-top: 14px; }
+  .brand h1 { font-size: 22px; }
   #mapHint, .zoomhint { display: none; }
-  .map-head { left: 14px; top: 12px; }
-  .back-btn { margin-top: 6px; padding: 4px 12px; font-size: 12px; }
-  .legend { left: 12px; bottom: 10px; font-size: 10px; gap: 3px; max-width: 70%; }
+  .map-head { left: 12px; top: 10px; }
+  .map-head h2 { font-size: 19px; }
+  .back-btn { margin-top: 6px; }
+  .legend { left: 10px; bottom: 10px; font-size: 10px; gap: 3px; max-width: calc(100% - 20px); }
   .legend .row.hide-sm { display: none; }
-  .attr { display: none; }
-  .legend { max-width: calc(100% - 24px); }
-  .legend .row { flex-wrap: wrap; column-gap: 4px; }
+  .legend .row { column-gap: 4px; }
   .legend .row .it { white-space: nowrap; margin-right: 6px; }
+  .legend .bar { width: 110px; }
+  .attr { display: none; }
   .brand p .sm-hide { display: none; }
   .town-label { font-size: 10px; }
   .controls { width: 100%; }
-  .controls > label { flex: 1 1 140px; display: flex; align-items: center; }
-  .controls select.region { flex: 1; min-width: 0; font-size: 14px; padding: 7px 30px 7px 10px; }
-  header, main, footer { padding-left: 16px; padding-right: 16px; }
+  .controls > label { flex: 1 1 140px; }
+  .controls select.region { flex: 1; min-width: 0; }
+  main { padding: 14px 16px 20px; gap: 22px; }
+  footer { margin: 0 16px; }
   .themes button span.t { display: none; }
   .map-card { height: 62vh; min-height: 420px; }
-  .map-head h2 { font-size: 20px; }
-  .share-hero { grid-template-columns: 1fr; justify-items: center; }
+  .hero .big { font-size: 48px; }
   .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpi:nth-child(3) { border-left: 0; padding-left: 0; }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
   .mgrid { grid-template-columns: repeat(2, 1fr); }
-  .legend .bar { width: 120px; }
 }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h10v10.5A2.5 2.5 0 0 1 12.5 21h-5A2.5 2.5 0 0 1 5 18.5z"/><path d="M15 10.5h1.8a2.2 2.2 0 0 1 2.2 2.2v2.6a2.2 2.2 0 0 1-2.2 2.2H15"/><path d="M5 8a2.6 2.6 0 0 1 2.4-3.4A3 3 0 0 1 12.6 4 2.4 2.4 0 0 1 15 6.6V8"/><path d="M8.5 11.5v6M11.5 11.5v6"/></svg></div>
-    <div>
-      <h1>台啤餐飲通路戰情</h1>
-      <p id="meta">載入中…</p>
-    </div>
+    <div class="kicker">中彰投・餐飲通路冰箱排面調查</div>
+    <h1>台啤餐飲通路戰情</h1>
+    <p id="meta">載入中…</p>
   </div>
   <div class="controls">
     <label><span class="ctl-label">區域</span>
@@ -358,21 +322,18 @@ footer { padding: 4px 24px 24px; font-size: 11px; color: var(--muted); line-heig
       <button class="back-btn" id="backBtn">← 返回</button>
     </div>
     <div class="legend" id="legend"></div>
-    <div class="zoom-btns"><button id="zIn" aria-label="放大">＋</button><button id="zOut" aria-label="縮小">－</button><button id="zHome" aria-label="重設視角">⟲</button></div>
+    <div class="zoom-btns"><button id="zIn" aria-label="放大" title="放大"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v10M2 7h10"/></svg></button><button id="zOut" aria-label="縮小" title="縮小"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h10"/></svg></button><button id="zHome" aria-label="重設視角" title="重設視角"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 5V1.5H5M12.5 5V1.5H9M1.5 9v3.5H5M12.5 9v3.5H9"/></svg></button></div>
     <div class="attr">地圖 © 內政部國土測繪中心 · 道路與定位 © OpenStreetMap contributors</div>
   </section>
 
   <aside class="side">
-    <section class="card section">
+    <section class="section">
       <h3><span id="scopeName">中彰投・冰箱排面佔有率</span><small id="scopeCount"></small></h3>
-      <div class="share-hero">
-        <div class="donut-wrap"><svg id="donut" width="150" height="150"></svg>
-          <div class="donut-center"><div><div class="big" id="ttlPct">–</div><div class="cap">台啤佔有率</div></div></div>
-        </div>
-        <div class="vs">
-          <div class="vs-item" style="border-color:var(--ttl)"><div class="k">台啤冰箱排面</div><div class="v" id="ttlShare">–</div><div class="n" id="ttlN"></div></div>
-          <div class="vs-item" style="border-color:var(--comp)"><div class="k">競品冰箱排面</div><div class="v" id="compShare">–</div><div class="n" id="compN"></div></div>
-        </div>
+      <div class="hero">
+        <div class="big" id="ttlPct">–</div>
+        <div class="cap">台啤冰箱排面佔有率（台啤 ÷ 台啤＋競品）</div>
+        <div class="split" aria-hidden="true"><i class="t" id="splitT" style="width:0"></i><b class="mid" title="50%"></b></div>
+        <div class="split-lab"><span><b style="color:var(--ttl)">台啤</b> <span id="ttlN"></span></span><span><span id="compN"></span> <b style="color:var(--comp)">競品</b> <span id="compShare"></span></span></div>
       </div>
       <div class="kpis">
         <div class="kpi"><div class="k">拜訪店家</div><div class="v" id="kStores">–</div></div>
@@ -381,25 +342,25 @@ footer { padding: 4px 24px 24px; font-size: 11px; color: var(--muted); line-heig
         <div class="kpi"><div class="k">台啤過半店</div><div class="v" id="kWin">–</div></div>
       </div>
       <div class="warnbox" id="missNote"></div>
-      <div class="def">佔有率 = 台啤啤酒總排面數 ÷（台啤 + 競品啤酒總排面數），依店家排面數加總計算；競品排面未填的問卷不列入計算。</div>
+      <div class="def">依各店「啤酒總排面數」加總計算；競品排面未填的問卷不列入。直線為 50%。</div>
     </section>
 
-    <section class="card section">
-      <h3><span id="breakTitle">各區佔有率</span><small>■ 台啤 ■ 競品</small></h3>
+    <section class="section">
+      <h3><span id="breakTitle">各區佔有率</span><small class="key"><i style="background:var(--ttl)"></i>台啤<i style="background:var(--comp)"></i>競品</small></h3>
       <div id="breakdown"></div>
     </section>
 
-    <section class="card section">
+    <section class="section">
       <h3><span>店家型態佔有率</span></h3>
       <div id="byType"></div>
     </section>
 
-    <section class="card section">
+    <section class="section">
       <h3><span>競品鋪貨率</span><small>有陳列該品牌的店家比例</small></h3>
       <div id="presence"></div>
     </section>
 
-    <section class="card section">
+    <section class="section">
       <h3><span>店家清單</span><small id="listCount"></small></h3>
       <div class="list-tools">
         <button class="chip on" data-sort="low">佔有率低→高</button>
@@ -466,7 +427,7 @@ Promise.all([
   placeStores();
   const r = DATA.range || [];
   document.getElementById("meta").innerHTML =
-    `<span class="live" title="週一至週五 08:17–22:17 每 2 小時自動更新"><i></i>自動更新</span>資料更新 ${DATA.updated}<span class="sm-hide">　拜訪區間 ${r[0] || "–"} ~ ${r[1] || "–"}</span>`;
+    `資料更新 <span class="num">${DATA.updated}</span><span class="sm-hide"><span class="sep">·</span>拜訪 <span class="num">${(r[0] || "–").slice(5).replace("-", "/")}–${(r[1] || "–").slice(5).replace("-", "/")}</span></span><span class="sep">·</span><span class="live" title="週一至週五 08:17–22:17">每 2 小時自動更新</span>`;
   document.getElementById("foot").textContent =
     `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的資料與照片呈現。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();
@@ -568,19 +529,6 @@ function buildScene(animate = false) {
 
   const root = d3.select("#map").html("").append("svg").attr("viewBox", `0 0 ${W} ${H}`);
   const defs = root.append("defs");
-  const glow = defs.append("filter").attr("id", "glow").attr("x", "-20%").attr("y", "-20%").attr("width", "140%").attr("height", "140%");
-  glow.append("feGaussianBlur").attr("stdDeviation", 6).attr("result", "b");
-  const fm = glow.append("feMerge"); fm.append("feMergeNode").attr("in", "b"); fm.append("feMergeNode").attr("in", "SourceGraphic");
-  const shade = defs.append("linearGradient").attr("id", "topShade").attr("x1", 0).attr("y1", 0).attr("x2", 0).attr("y2", 1);
-  shade.append("stop").attr("offset", 0).attr("stop-color", "#fff").attr("stop-opacity", .10);
-  shade.append("stop").attr("offset", 1).attr("stop-color", "#000").attr("stop-opacity", .12);
-  defs.append("filter").attr("id", "softShadow").attr("x", "-20%").attr("y", "-20%").attr("width", "140%").attr("height", "140%")
-    .append("feGaussianBlur").attr("stdDeviation", 14);
-  [["gT", css("--ttl")], ["gC", css("--comp")]].forEach(([id, c]) => {
-    const g = defs.append("radialGradient").attr("id", id).attr("cx", "35%").attr("cy", "30%").attr("r", "75%");
-    g.append("stop").attr("offset", 0).attr("stop-color", d3.color(c).brighter(0.6));
-    g.append("stop").attr("offset", 1).attr("stop-color", d3.color(c).darker(0.25));
-  });
 
   // 背景：全台灣（平面）
   const ctx = root.append("g").attr("class", "ctx");
@@ -591,7 +539,6 @@ function buildScene(animate = false) {
 
   // 立體區塊下方的柔和陰影（總覽）
   const shadowG = root.append("g").attr("class", "shadows").attr("pointer-events", "none");
-  if (spec.mode === "overview") shadowG.selectAll("path").data(solids).join("path").attr("fill", css("--shadow")).attr("filter", "url(#softShadow)").attr("opacity", .9);
   const solidG = root.append("g");
   const topC = d3.color(css("--land-top")), top2 = d3.color(css("--land-top-2")), side = d3.color(css("--land-side"));
   const shareColor = d3.scaleLinear().domain([0.2, 0.8]).range([topC.darker(0.3), top2.brighter(0.2)]).clamp(true).interpolate(d3.interpolateRgb);
@@ -629,7 +576,6 @@ function buildScene(animate = false) {
       });
     // 點選行政區後才畫道路（只畫在該行政區內），並強調該行政區邊界
     if (spec.mode === "drill" && spec.townFeat) g.append("g").attr("class", "roads").attr("pointer-events", "none").attr("clip-path", "url(#townClip)");
-    g.append("path").attr("class", "shine").attr("fill", "url(#topShade)").attr("pointer-events", "none");
     if (spec.mode === "drill" && spec.townFeat) g.append("path").attr("class", "sel-edge").datum(spec.townFeat).attr("fill", "none")
       .attr("stroke", css("--grade")).attr("stroke-width", 2.6).attr("stroke-linejoin", "round").attr("pointer-events", "none");
     if (state.region === sd.key || (spec.mode === "drill")) g.select(".tops").attr("filter", null);
@@ -641,17 +587,14 @@ function buildScene(animate = false) {
   const pinData = spec.mode === "drill" ? st : DATA.stores.filter(s => COUNTIES.includes(s.county) && (state.region === "all" || s.county === state.region));
   const ttlC = css("--ttl"), compC = css("--comp"), acc = css("--accent");
   const rScale = d3.scaleSqrt().domain([0, d3.max(DATA.stores, s => s.ttlFacings + (s.compFacings || 0)) || 1]).range(narrow() ? [2.5, 7] : [4, 11]);
-  const STEM = narrow() ? 10 : 16;
   const marks = markG.selectAll("g").data(pinData.filter(s => s.lat != null), s => s.id).join("g").attr("class", "mk");
   if (spec.mode === "drill") {
-    const sz = d => rScale(d.ttlFacings + (d.compFacings || 0));
-    marks.append("ellipse").attr("rx", 5).attr("ry", 2).attr("fill", css("--pin-halo"));
-    marks.append("line").attr("y1", 0).attr("y2", -STEM).attr("stroke", css("--pin-halo")).attr("stroke-width", 3);
-    marks.append("line").attr("y1", 0).attr("y2", -STEM).attr("stroke", css("--text")).attr("stroke-opacity", .7).attr("stroke-width", 1.3);
-    marks.append("circle").attr("cy", d => -STEM - sz(d)).attr("r", d => sz(d) + 2.4).attr("fill", css("--pin-halo")).attr("pointer-events", "none");
-    marks.append("circle").attr("class", "head").attr("cy", d => -STEM - rScale(d.ttlFacings + (d.compFacings || 0)))
-      .attr("r", d => rScale(d.ttlFacings + (d.compFacings || 0)))
-      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? "url(#gT)" : "url(#gC)").attr("stroke", d => d.grade === "A" ? css("--grade") : "#fff").attr("stroke-width", d => d.grade === "A" ? 2.6 : 1.5)
+    const sz = d => rScale(d.ttlFacings + (d.compFacings || 0)), halo = css("--halo");
+    marks.filter(d => d.grade === "A").append("circle").attr("r", d => sz(d) + 3).attr("fill", "none")
+      .attr("stroke", css("--grade")).attr("stroke-width", 1.4).attr("pointer-events", "none");
+    marks.append("circle").attr("class", "head").attr("r", sz)
+      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? ttlC : compC)
+      .attr("stroke", d => isNaN(d.share) ? css("--text") : halo).attr("stroke-width", d => isNaN(d.share) ? 1.2 : 1.1)
       .attr("stroke-dasharray", d => isNaN(d.share) ? "2 2" : null)
       .style("cursor", "pointer")
       .on("mouseenter mousemove", (e, d) => showStoreTip(e, d)).on("mouseleave", hideTip)
@@ -885,14 +828,14 @@ function renderLabels() {
   if (spec.mode === "overview") {
     labelData = COUNTIES.filter(c => state.region === "all" || state.region === c).map(c => {
       const a = agg(DATA.stores.filter(s => s.county === c));
-      return { key: c, prio: a.n, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct">${fmtP(a.share)}</div><div class="mbar"><i style="width:${(a.share || 0) * 100}%"></i></div><div class="sub">台啤排面佔有率・${a.n} 家${a.missing ? `（${a.missing} 家未填）` : ""}</div>`, cls: "region-label" + (narrow() ? " compact" : "") };
+      return { key: c, prio: a.n, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct" style="color:${a.share >= 0.5 ? "var(--ttl)" : "var(--text)"}">${fmtP(a.share)}</div><div class="sub">${a.n} 家${a.missing ? `・${a.missing} 家未填` : ""}</div>`, cls: "region-label" + (narrow() ? " compact" : "") };
     });
   } else {
     const st = scope();
     const ot = svg.spec.officeTowns;
     labelData = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill && (!ot || ot.has(f.properties.TOWNNAME))).map(f => {
       const n = st.filter(s => s.town === f.properties.TOWNNAME).length;
-      return { key: f.properties.TOWNNAME, prio: n, at: d3.geoCentroid(f), html: f.properties.TOWNNAME.replace(/[區鎮鄉市]$/, "") + (n ? ` <span style="color:var(--accent)">${n}</span>` : ""), cls: "town-label" + (n ? " has" : "") };
+      return { key: f.properties.TOWNNAME, prio: n, at: d3.geoCentroid(f), html: f.properties.TOWNNAME.replace(/[區鎮鄉市]$/, "") + (n ? `<span class="n">${n}</span>` : ""), cls: "town-label" + (n ? " has" : "") };
     });
   }
   L.innerHTML = labelData.map((d, i) => `<div class="${d.cls}" data-i="${i}">${d.html}</div>`).join("");
@@ -934,7 +877,7 @@ function renderLegend(mode) {
   document.getElementById("legend").innerHTML = `
     <div class="row">區塊顏色＝台啤佔有率</div>
     <div class="row"><span>20%</span><span class="bar" style="background:linear-gradient(90deg,${d3.color(css("--land-top")).darker(.3)},${d3.color(css("--land-top-2")).brighter(.2)})"></span><span>80%</span></div>
-    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="border:2px solid var(--grade)"></span> A 級店</span><span class="it"><span class="dot" style="border:1.5px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
+    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="box-shadow:0 0 0 1.5px var(--panel-solid),0 0 0 3px var(--grade);margin:0 3px"></span> A 級店</span><span class="it"><span class="dot" style="border:1px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
     ${state.town ? `<div class="row hide-sm"><span class="it"><span class="road" style="background:var(--road-hwy)"></span>國道</span><span class="it"><span class="road" style="background:var(--road-major)"></span>省道・主要道路</span><span class="it"><span class="road" style="background:repeating-linear-gradient(90deg,var(--rail) 0 5px,transparent 5px 8px)"></span>鐵路</span></div>` : ""}` : ""}`;
 }
 function updateHead() {
@@ -1068,11 +1011,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classLi
 
 /* ---------- 右側面板 ---------- */
 function tweenText(id, val, fmt) {
-  const el = document.getElementById(id), from = +el.dataset.v || 0;
-  if (val == null || isNaN(val)) { el.dataset.v = 0; el.textContent = "–"; return; }
-  el.dataset.v = val;
-  d3.select(el).interrupt().transition().duration(700).ease(d3.easeCubicOut)
-    .tween("text", () => { const i = d3.interpolateNumber(from, val); return t => { el.textContent = fmt(i(t)); }; });
+  document.getElementById(id).textContent = val == null || isNaN(val) ? "–" : fmt(val);
 }
 function renderPanel() {
   const st = scope(), a = agg(st);
@@ -1081,7 +1020,6 @@ function renderPanel() {
   document.getElementById("scopeCount").textContent = `${a.n} 家`;
   const pf = v => (v * 100).toFixed(1) + "%";
   tweenText("ttlPct", a.share, pf);
-  tweenText("ttlShare", a.share, pf);
   tweenText("compShare", isNaN(a.share) ? NaN : 1 - a.share, pf);
   document.getElementById("ttlN").textContent = `${a.ttl.toLocaleString()} 排`;
   document.getElementById("compN").textContent = `${a.comp.toLocaleString()} 排`;
@@ -1092,15 +1030,9 @@ function renderPanel() {
   const miss = document.getElementById("missNote");
   const missOffices = d3.rollups(st.filter(s => s.compFacings == null), v => v.length, s => s.office).map(([o, n]) => `${o} ${n} 家`).join("、");
   miss.classList.toggle("show", a.missing > 0);
-  miss.innerHTML = a.missing ? `⚠ ${a.missing} 家問卷「競品啤酒總排面數」未填（${esc(missOffices)}），不列入佔有率；佔有率依其餘 ${a.valid} 家計算。` : "";
+  miss.innerHTML = a.missing ? `<b>${a.missing} 家未填競品排面</b>（${esc(missOffices)}），不列入佔有率；以其餘 ${a.valid} 家計算。` : "";
 
-  // donut
-  const dn = d3.select("#donut").html("").append("g").attr("transform", "translate(75,75)");
-  const arc = d3.arc().innerRadius(52).outerRadius(70).cornerRadius(3).padAngle(.02);
-  const pie = d3.pie().sort(null)([a.ttl, a.comp]);
-  dn.append("circle").attr("r", 61).attr("fill", "none").attr("stroke", css("--track")).attr("stroke-width", 18);
-  dn.selectAll("path").data(pie).join("path").attr("fill", (d, i) => i ? css("--comp") : css("--ttl"))
-    .transition().duration(700).attrTween("d", d => { const i = d3.interpolate({ startAngle: 0, endAngle: 0 }, d); return t => arc(i(t)); });
+  document.getElementById("splitT").style.width = isNaN(a.share) ? "0" : a.share * 100 + "%";
 
   // 分區
   let groups;
@@ -1170,8 +1102,8 @@ document.getElementById("storeList").addEventListener("click", e => {
 document.getElementById("storeList").addEventListener("mouseover", e => {
   const r = e.target.closest(".srow");
   if (!svg) return;
-  svg.marks.selectAll("circle.head").attr("filter", null);
-  if (r) svg.marks.filter(d => d.id === r.dataset.id).raise().selectAll("circle.head").attr("filter", "url(#glow)");
+  svg.marks.selectAll("circle.head").attr("stroke-width", d => isNaN(d.share) ? 1.2 : 1.1).attr("stroke", d => isNaN(d.share) ? css("--text") : css("--halo"));
+  if (r) svg.marks.filter(d => d.id === r.dataset.id).raise().selectAll("circle.head").attr("stroke", css("--text")).attr("stroke-width", 2.6);
 });
 </script>
 </body>
