@@ -295,6 +295,15 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
     <p id="meta">載入中…</p>
   </div>
   <div class="controls">
+    <label><span class="ctl-label">店家等級</span>
+      <select class="region" id="grade">
+        <option value="">全部等級</option>
+        <option value="A">A 級</option>
+        <option value="B">B 級</option>
+        <option value="C">C 級</option>
+        <option value="-">未分級</option>
+      </select>
+    </label>
     <label><span class="ctl-label">區域</span>
       <select class="region" id="region">
         <option value="all">全區（中彰投）</option>
@@ -398,7 +407,10 @@ const fmtP = v => isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 let DATA, TOWNS, COUNTY_FEATS, ALL_COUNTY_FEATS;
-const state = { region: "all", drill: null, office: null, town: null, sort: "low" };
+const state = { region: "all", drill: null, office: null, town: null, sort: "low", grade: "" };
+const GRADE_NAME = { A: "A 級", B: "B 級", C: "C 級", "-": "未分級" };
+/* 依「店家等級」篩選後的店家（地圖、統計、清單都用這份） */
+const SG = () => !state.grade ? DATA.stores : DATA.stores.filter(s => state.grade === "-" ? !s.grade : s.grade === state.grade);
 
 /* ---------- 主題 ---------- */
 function applyTheme(id) {
@@ -461,7 +473,7 @@ function placeStores() {
 /* ---------- 範圍與統計 ---------- */
 function scope() {
   const c = state.drill || (state.region !== "all" ? state.region : null);
-  return DATA.stores.filter(s => COUNTIES.includes(s.county) && (!c || s.county === c) && (!state.office || s.office === state.office) && (!state.town || s.town === state.town));
+  return SG().filter(s => COUNTIES.includes(s.county) && (!c || s.county === c) && (!state.office || s.office === state.office) && (!state.town || s.town === state.town));
 }
 function agg(list) {
   const v = list.filter(s => s.compFacings != null), g = list.filter(s => s.compGold != null);
@@ -498,9 +510,9 @@ let solids = [], elev = {}, elevTarget = {};
 function viewSpec() {
   if (state.drill) {
     const towns = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill);
-    const has = new Set(DATA.stores.filter(s => s.county === state.drill && (!state.office || s.office === state.office) && (!state.town || s.town === state.town)).map(s => s.town));
+    const has = new Set(SG().filter(s => s.county === state.drill && (!state.office || s.office === state.office) && (!state.town || s.town === state.town)).map(s => s.town));
     const focus = towns.filter(f => has.has(f.properties.TOWNNAME));
-    const officeTowns = state.office ? new Set(DATA.stores.filter(s => s.county === state.drill && s.office === state.office).map(s => s.town)) : null;
+    const officeTowns = state.office ? new Set(SG().filter(s => s.county === state.drill && s.office === state.office).map(s => s.town)) : null;
     const townFeat = state.town ? towns.find(f => f.properties.TOWNNAME === state.town) : null;
     return { mode: "drill", officeTowns, townFeat, focus: focus.length ? focus : towns, solids: [{ key: "drill", outline: COUNTY_FEATS[state.drill], tops: towns, h: 16 }] };
   }
@@ -558,12 +570,12 @@ function buildScene(animate = false) {
         if (spec.mode === "drill") {
           if (spec.officeTowns && !spec.officeTowns.has(d.properties.TOWNNAME)) return css("--land-dim");
           const tn = d.properties.TOWNNAME;
-          const a = agg(DATA.stores.filter(s => s.county === state.drill && s.town === tn && (!state.office || s.office === state.office)));
+          const a = agg(SG().filter(s => s.county === state.drill && s.town === tn && (!state.office || s.office === state.office)));
           const c = !a.n ? topC.darker(0.6) : isNaN(a.share) ? topC.darker(0.15) : shareColor(a.share);
           return state.town && state.town !== tn ? d3.interpolateRgb(c, css("--land-dim"))(0.6) : c;  // 選了行政區：其他行政區淡化
         }
         const sel = state.region !== "all" ? state.region : null;
-        return !sel || sel === d.properties.COUNTYNAME ? shareColor(agg(DATA.stores.filter(s => s.county === d.properties.COUNTYNAME)).share) : topC.darker(0.5);
+        return !sel || sel === d.properties.COUNTYNAME ? shareColor(agg(SG().filter(s => s.county === d.properties.COUNTYNAME)).share) : topC.darker(0.5);
       })
       .attr("stroke", spec.mode === "drill" ? css("--town-edge") : css("--land-edge"))
       .attr("stroke-width", spec.mode === "drill" ? 1.5 : 1.6).attr("stroke-linejoin", "round")
@@ -584,7 +596,7 @@ function buildScene(animate = false) {
   if (spec.townFeat) defs.append("clipPath").attr("id", "townClip").append("path");
   // 店家標記
   const markG = root.append("g").attr("class", "marks");
-  const pinData = spec.mode === "drill" ? st : DATA.stores.filter(s => COUNTIES.includes(s.county) && (state.region === "all" || s.county === state.region));
+  const pinData = spec.mode === "drill" ? st : SG().filter(s => COUNTIES.includes(s.county) && (state.region === "all" || s.county === state.region));
   const ttlC = css("--ttl"), compC = css("--comp"), acc = css("--accent");
   const rScale = d3.scaleSqrt().domain([0, d3.max(DATA.stores, s => s.ttlFacings + (s.compFacings || 0)) || 1]).range(narrow() ? [2.5, 7] : [4, 11]);
   const marks = markG.selectAll("g").data(pinData.filter(s => s.lat != null), s => s.id).join("g").attr("class", "mk");
@@ -827,7 +839,7 @@ function renderLabels() {
   const spec = svg.spec;
   if (spec.mode === "overview") {
     labelData = COUNTIES.filter(c => state.region === "all" || state.region === c).map(c => {
-      const a = agg(DATA.stores.filter(s => s.county === c));
+      const a = agg(SG().filter(s => s.county === c));
       return { key: c, prio: a.n, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct" style="color:${a.share >= 0.5 ? "var(--ttl)" : "var(--text)"}">${fmtP(a.share)}</div><div class="sub">${a.n} 家${a.missing ? `・${a.missing} 家未填` : ""}</div>`, cls: "region-label" + (narrow() ? " compact" : "") };
     });
   } else {
@@ -883,12 +895,12 @@ function renderLegend(mode) {
 function updateHead() {
   const t = document.getElementById("mapTitle"), p = document.getElementById("mapHint"), b = document.getElementById("backBtn");
   if (state.drill) {
-    t.textContent = SHORT[state.drill] + (state.office ? "・" + state.office.replace("營業所", "所") : "") + (state.town ? "・" + state.town : "");
+    t.textContent = SHORT[state.drill] + (state.office ? "・" + state.office.replace("營業所", "所") : "") + (state.town ? "・" + state.town : "") + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "");
     p.textContent = state.office ? `${state.office}轄區（依問卷店家所在行政區）；滑鼠移到圓點可預覽照片` : "滑鼠移到店家圓點可預覽照片，點擊看完整資料；點行政區可篩選";
     b.style.display = "inline-block";
     b.textContent = state.town ? `← 返回${state.office || SHORT[state.drill] + "全區"}` : state.office ? `← 返回${SHORT[state.drill]}全區` : "← 返回中彰投";
   } else {
-    t.textContent = state.region === "all" ? "中彰投" : SHORT[state.region];
+    t.textContent = (state.region === "all" ? "中彰投" : SHORT[state.region]) + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "");
     p.textContent = state.region === "all" ? "點擊地圖上的縣市區塊，展開店家分布" : `點擊${SHORT[state.region]}區塊，展開店家地圖`;
     b.style.display = state.region === "all" ? "none" : "inline-block";
     b.textContent = "← 返回中彰投";
@@ -907,8 +919,9 @@ function syncOffice() {
   const wrap = document.getElementById("officeWrap"), sel = document.getElementById("office");
   wrap.style.display = c ? "" : "none";
   if (!c) return;
-  const offices = d3.groups(DATA.stores.filter(s => s.county === c && s.office), s => s.office).sort((a, b) => b[1].length - a[1].length);
-  sel.innerHTML = `<option value="">全部營業所</option>` + offices.map(([o, v]) => `<option value="${esc(o)}">${esc(o.replace("營業所", "所"))}（${v.length}）</option>`).join("");
+  const cnt = d3.rollup(SG().filter(s => s.county === c && s.office), v => v.length, s => s.office);
+  const offices = [...new Set(DATA.stores.filter(s => s.county === c && s.office).map(s => s.office))].sort((a, b) => (cnt.get(b) || 0) - (cnt.get(a) || 0));
+  sel.innerHTML = `<option value="">全部營業所</option>` + offices.map(o => `<option value="${esc(o)}">${esc(o.replace("營業所", "所"))}（${cnt.get(o) || 0}）</option>`).join("");
   sel.value = state.office || "";
 }
 document.getElementById("region").addEventListener("change", e => {
@@ -916,6 +929,11 @@ document.getElementById("region").addEventListener("change", e => {
   if (v !== "all") return drillTo(v);  // 選縣市 = 直接展開該縣市詳細地圖（和點地圖一樣）
   state.region = "all"; state.drill = null; state.office = null; state.town = null;
   syncOffice(); buildScene(true); renderPanel();
+});
+document.getElementById("grade").addEventListener("change", e => {
+  state.grade = e.target.value;
+  if (state.town && !SG().some(s => s.county === state.drill && s.town === state.town)) state.town = null;
+  syncOffice(); buildScene(); renderPanel();
 });
 document.getElementById("office").addEventListener("change", e => {
   const c = state.drill || state.region;
@@ -968,13 +986,13 @@ function showStoreTip(e, s) {
   tip.classList.add("show"); placeTip(e);
 }
 function showCountyTip(e, f) {
-  const c = f.properties.COUNTYNAME, a = agg(DATA.stores.filter(s => s.county === c));
+  const c = f.properties.COUNTYNAME, a = agg(SG().filter(s => s.county === c));
   tipKey = "c" + c;
   tip.innerHTML = `<div class="bd"><div class="tt">${SHORT[c]}</div><div class="meta">${a.n} 家店・A 級 ${a.a} 家・點擊展開店家地圖</div>${shareBlock(a, " 排")}</div>`;
   tip.classList.add("show"); placeTip(e);
 }
 function showTownTip(e, f) {
-  const t = f.properties.TOWNNAME, a = agg(DATA.stores.filter(s => s.county === state.drill && s.town === t && (!state.office || s.office === state.office)));
+  const t = f.properties.TOWNNAME, a = agg(SG().filter(s => s.county === state.drill && s.town === t && (!state.office || s.office === state.office)));
   tipKey = "t" + t;
   tip.innerHTML = `<div class="bd"><div class="tt">${t}</div>${a.n ? `<div class="meta">${a.n} 家店・點擊篩選</div>${shareBlock(a, " 排")}` : `<div class="meta">尚無問卷資料</div>`}</div>`;
   tip.classList.add("show"); placeTip(e);
@@ -1016,7 +1034,7 @@ function tweenText(id, val, fmt) {
 function renderPanel() {
   const st = scope(), a = agg(st);
   const c = state.drill || (state.region !== "all" ? state.region : null);
-  document.getElementById("scopeName").textContent = (c ? SHORT[c] : "中彰投") + (state.office ? "・" + state.office : "") + (state.town ? "・" + state.town : "") + "・冰箱排面佔有率";
+  document.getElementById("scopeName").textContent = (c ? SHORT[c] : "中彰投") + (state.office ? "・" + state.office : "") + (state.town ? "・" + state.town : "") + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "") + "・冰箱排面佔有率";
   document.getElementById("scopeCount").textContent = `${a.n} 家`;
   const pf = v => (v * 100).toFixed(1) + "%";
   tweenText("ttlPct", a.share, pf);
@@ -1038,13 +1056,13 @@ function renderPanel() {
   let groups;
   if (c && state.office) {
     document.getElementById("breakTitle").textContent = `${state.office}各行政區（點擊篩選）`;
-    groups = d3.groups(DATA.stores.filter(s => s.county === c && s.office === state.office), s => s.town).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
+    groups = d3.groups(SG().filter(s => s.county === c && s.office === state.office), s => s.town).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
   } else if (c) {
     document.getElementById("breakTitle").textContent = "各營業所佔有率（點擊聚焦轄區）";
-    groups = d3.groups(DATA.stores.filter(s => s.county === c && s.office), s => s.office).map(([k, v]) => ({ k, label: k.replace("營業所", "所"), office: 1, ...agg(v) })).sort((x, y) => y.n - x.n);
+    groups = d3.groups(SG().filter(s => s.county === c && s.office), s => s.office).map(([k, v]) => ({ k, label: k.replace("營業所", "所"), office: 1, ...agg(v) })).sort((x, y) => y.n - x.n);
   } else {
     document.getElementById("breakTitle").textContent = "各區佔有率（點擊展開）";
-    groups = COUNTIES.map(k => ({ k, label: SHORT[k], ...agg(DATA.stores.filter(s => s.county === k)) }));
+    groups = COUNTIES.map(k => ({ k, label: SHORT[k], ...agg(SG().filter(s => s.county === k)) }));
   }
   document.getElementById("breakdown").innerHTML = groups.map(g => `
     <div class="hbar click" data-k="${esc(g.k)}"${g.office ? ' data-office="1"' : ""} style="${state.town && !g.office && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
