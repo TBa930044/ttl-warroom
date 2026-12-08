@@ -10,13 +10,17 @@
 - 佔有率 = 台啤啤酒總排面數 ÷（台啤 + 競品啤酒總排面數）。競品排面「未填」的問卷不列入計算，畫面上會標註
 
 ## 資料更新
-`.github/workflows/warroom-update.yml` 在 **週一～週五 08:17～22:17（台灣時間）每 2 小時** 自動執行
-（由 cron-job.org 準時呼叫 GitHub API 觸發，見下方「排程」）
-> 2026-12-07 起業務王（Cloudflare）封鎖 GitHub 伺服器連線，自動抓取暫停；GitHub 內建排程已移除，cron-job.org 排程請停用。改用手動上傳 inbox/ 更新。：
-1. `scripts/fetch_ubm.py` 登入業務王，做法同「我的問卷匯出」外掛的「匯出(含圖)」：逐頁讀報表網頁，依表頭名稱取固定欄位
-   （程式內 `MY_BASE` 17 個基本欄＋最後修改時間＋全部題目欄），照片從格子連結下載，不受網站共用「調整顯示欄位」影響；抓**當天**資料（要補抓過去的資料：Actions → 「戰情網頁資料更新」→ Run workflow，填起訖日；建議一次一個月，舊資料不會蓋掉較新的問卷）
-2. `scripts/build_data.py` 與現有資料**合併**：同一家店以最新一筆問卷（含照片）為準，沒被拜訪的店保留；轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
-3. 有變動就自動 commit，GitHub Pages 隨即更新
+**目前做法（2026-12-08 起）：使用者電腦上的 Chrome 外掛「我的問卷匯出」v5 自動上傳。**
+2026-12-07 起業務王（Cloudflare）封鎖 GitHub 伺服器連線，GitHub 上的自動抓取無法使用（GitHub 內建排程已移除、cron-job.org 排程已停用）。
+1. 外掛在設定時間（預設 08:15、10:15…20:15、21:00）於背景分頁打開問卷報表頁（使用者自己的業務王登入），
+   逐頁讀「上次成功那天～今天」的問卷，固定欄位（17 個基本欄＋最後修改時間＋全部題目欄）＋照片（寬 900 JPEG）做成 xlsx
+2. 上傳成 Release「inbox」的附件（第一次會自動建立這個 Release），再呼叫 workflow_dispatch（input `asset`＝檔名）
+3. `.github/workflows/warroom-update.yml` 下載該附件 → `scripts/build_data.py` 與現有資料**合併**：同一家店以最新一筆問卷（含照片）為準，
+   沒被拜訪的店保留；轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）→ commit → 刪除附件，GitHub Pages 隨即更新
+- 外掛權杖：fine-grained token，只限本 repo，Contents 與 Actions 都 Read and write；只存在使用者電腦的 Chrome
+- 外掛設定頁（按外掛圖示）可看每次執行紀錄；失敗時圖示出現紅色「!」
+
+（舊做法，現被 Cloudflare 擋）`scripts/fetch_ubm.py` 由 GitHub 登入業務王逐頁讀報表；仍可手動 Run workflow（填起訖日）試試。
 
 ### 首次設定
 1. Settings → Pages → Source 選 `Deploy from a branch`，Branch `main` / `(root)`
@@ -24,7 +28,7 @@
 3. （選用）同頁 **Variables** 新增 `UBM_DATE_FROM`（拜訪起始日，預設今天）、`UBM_EXPORT_TEXT`（匯出按鈕文字）
 4. Actions → 「戰情網頁資料更新」→ Run workflow 先手動跑一次確認
 
-### 排程（cron-job.org）
+### 排程（cron-job.org，已停用）
 - cron-job.org 排程「戰情室更新」：週一～週五 8、10…22 點 17 分（Asia/Taipei），POST
   `https://api.github.com/repos/TBa930044/ttl-warroom/actions/workflows/warroom-update.yml/dispatches`，body `{"ref":"main"}`
 - Header：`Authorization: Bearer <fine-grained token>`（只限本 repo、Actions: Read and write）、`Accept: application/vnd.github+json`
