@@ -11,7 +11,8 @@
 
 ## 資料更新
 `.github/workflows/warroom-update.yml` 在 **週一～週五 08:17～22:17（台灣時間）每 2 小時** 自動執行
-（由 cron-job.org 準時呼叫 GitHub API 觸發，見下方「排程」；GitHub 內建排程保留但實際未觸發）：
+（由 cron-job.org 準時呼叫 GitHub API 觸發，見下方「排程」）
+> 2026-12-07 起業務王（Cloudflare）封鎖 GitHub 伺服器連線，自動抓取暫停；GitHub 內建排程已移除，cron-job.org 排程請停用。改用手動上傳 inbox/ 更新。：
 1. `scripts/fetch_ubm.py` 登入業務王，做法同「我的問卷匯出」外掛的「匯出(含圖)」：逐頁讀報表網頁，依表頭名稱取固定欄位
    （程式內 `MY_BASE` 17 個基本欄＋最後修改時間＋全部題目欄），照片從格子連結下載，不受網站共用「調整顯示欄位」影響；抓**當天**資料（要補抓過去的資料：Actions → 「戰情網頁資料更新」→ Run workflow，填起訖日；建議一次一個月，舊資料不會蓋掉較新的問卷）
 2. `scripts/build_data.py` 與現有資料**合併**：同一家店以最新一筆問卷（含照片）為準，沒被拜訪的店保留；轉成 `data/stores.json`、壓縮照片到 `photos/`、地址轉經緯度（快取在 `data/geocode_cache.json`）
