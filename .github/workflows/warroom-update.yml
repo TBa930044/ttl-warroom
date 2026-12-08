@@ -9,6 +9,9 @@ on:
       date_to:
         description: "補抓迄日（例 2026-10-31，留空 = 今天）"
         required: false
+      asset:
+        description: "（外掛自動上傳用）Release inbox 的附件檔名"
+        required: false
   push:
     # 手動備案：把業務王匯出的 Excel 上傳到 inbox/ 就會自動更新
     paths: ["inbox/*.xlsx"]
@@ -43,9 +46,17 @@ jobs:
           UBM_DATE_FROM: ${{ inputs.date_from || vars.UBM_DATE_FROM }}
           UBM_DATE_TO: ${{ inputs.date_to }}
           UBM_EXPORT_TEXT: ${{ vars.UBM_EXPORT_TEXT }}
+          ASSET: ${{ inputs.asset }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           f=$(ls -t inbox/*.xlsx 2>/dev/null | head -1 || true)
-          if [ -n "$f" ]; then
+          if [ -n "$ASSET" ]; then
+            # 外掛（使用者電腦的 Chrome）上傳到 Release「inbox」的檔案
+            if ! [[ "$ASSET" =~ ^[A-Za-z0-9._-]+\.xlsx$ ]]; then echo "附件檔名不合法"; exit 1; fi
+            gh release download inbox -p "$ASSET" -D "$RUNNER_TEMP" --clobber
+            echo "使用外掛上傳的檔案（$(du -h "$RUNNER_TEMP/$ASSET" | cut -f1)）"
+            echo "file=$RUNNER_TEMP/$ASSET" >> "$GITHUB_OUTPUT"
+          elif [ -n "$f" ]; then
             echo "使用上傳的檔案 $f"
             echo "file=$f" >> "$GITHUB_OUTPUT"
           else
@@ -68,6 +79,8 @@ jobs:
         if: steps.src.outputs.file != ''
         env:
           SRC: ${{ steps.src.outputs.file }}
+          ASSET: ${{ inputs.asset }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "warroom-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -79,10 +92,12 @@ jobs:
             git rm -q --cached --ignore-unmatch inbox/*.xlsx || true
             rm -f inbox/*.xlsx
             git add -A data photos inbox
-            if git diff --cached --quiet; then echo "資料無變動"; exit 0; fi
+            if git diff --cached --quiet; then echo "資料無變動"; break; fi
             git commit -q -m "戰情資料更新 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
-            if git pull -q --rebase && git push -q; then echo "已推送"; exit 0; fi
+            if git pull -q --rebase && git push -q; then echo "已推送"; break; fi
             git rebase --abort 2>/dev/null || true
             echo "推送衝突，第 $i 次重試"; sleep $((RANDOM % 20 + 10))
+            if [ "$i" = 3 ]; then exit 1; fi
           done
-          exit 1
+          # 處理完把外掛上傳的暫存檔刪掉（Release 附件不進 git 歷史）
+          if [ -n "$ASSET" ]; then gh release delete-asset inbox "$ASSET" -y || true; fi
