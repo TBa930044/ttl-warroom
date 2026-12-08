@@ -14,6 +14,7 @@ on:
         required: false
   push:
     # 手動備案：把業務王匯出的 Excel 上傳到 inbox/ 就會自動更新
+    branches: [main]   # 只看 main 分支（外掛建立 Release 標籤 inbox 時不要誤觸發）
     paths: ["inbox/*.xlsx"]
 
 permissions:
