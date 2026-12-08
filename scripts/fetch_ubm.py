@@ -511,6 +511,28 @@ def fetch_by_pages(page, out_path):
     return True
 
 
+def login_diag(page, resp):
+    """登入頁異常時印出頁面概況（網址、標題、欄位、按鈕、可見文字開頭；不含任何帳密），並存截圖供下載檢查"""
+    try:
+        print("── 登入頁診斷 ──")
+        print("HTTP：", resp.status if resp else "?", "｜網址：", page.url, "｜標題：", page.title())
+        info = page.evaluate(r"""() => ({
+            inputs: [...document.querySelectorAll('input, select')].map(e => [e.tagName.toLowerCase(), e.type || '', e.id || '', e.name || '',
+                !!(e.offsetWidth || e.offsetHeight)]).slice(0, 30),
+            buttons: [...document.querySelectorAll('button, a.btn, input[type=submit]')].map(e => (e.innerText || e.value || '').trim().slice(0, 20)).filter(Boolean).slice(0, 20),
+            forms: [...document.querySelectorAll('form')].map(f => (f.id || '') + ' ' + (f.getAttribute('action') || '')).slice(0, 10),
+            iframes: [...document.querySelectorAll('iframe')].map(f => (f.src || '').slice(0, 80)),
+            text: (document.body ? document.body.innerText : '').replace(/\s+/g, ' ').trim().slice(0, 400),
+        })""")
+        for k, v in info.items():
+            print(f"{k}：", v)
+        out = os.environ.get("RUNNER_TEMP", ".") + "/login-page.png"
+        page.screenshot(path=out, full_page=True)
+        print("截圖：", out)
+    except Exception as e:
+        print("診斷失敗：", type(e).__name__, str(e)[:120])
+
+
 def main(out_path):
     company, account, pwd = (os.environ.get(k, "") for k in ("UBM_COMPANY", "UBM_ACCOUNT", "UBM_PASSWORD"))
     if not (account and pwd):
@@ -526,10 +548,11 @@ def main(out_path):
         page.on("dialog", lambda d: d.accept())  # 匯出前的 confirm() 視窗自動按確定
 
         # 1) 登入：網址的 ttl 會自動帶入公司，直接出現帳號密碼欄位
-        page.goto(f"{BASE}/ubmsys/login")
+        resp = page.goto(f"{BASE}/ubmsys/login", wait_until="domcontentloaded", timeout=120_000)
         try:
-            page.wait_for_selector("#loginForms", state="visible", timeout=20_000)
+            page.wait_for_selector("#loginForms", state="visible", timeout=45_000)
         except PWTimeout:
+            login_diag(page, resp)
             if not company:
                 sys.exit("登入頁沒有出現帳號密碼欄位；若需要公司名稱請設定 UBM_COMPANY")
             page.fill("#com_ename", company)

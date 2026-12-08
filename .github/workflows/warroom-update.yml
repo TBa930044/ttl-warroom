@@ -59,19 +59,34 @@ jobs:
             if [ -f "$RUNNER_TEMP/ubm.xlsx" ]; then echo "file=$RUNNER_TEMP/ubm.xlsx" >> "$GITHUB_OUTPUT"; fi
           fi
 
-      - name: 轉成網頁資料
-        if: steps.src.outputs.file != ''
-        run: python scripts/build_data.py "${{ steps.src.outputs.file }}"
+      - name: 登入頁截圖（失敗時）
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: login-page
+          path: ${{ runner.temp }}/login-page.png
+          if-no-files-found: ignore
+          retention-days: 3
 
-      - name: 提交更新
+      - name: 轉成網頁資料並提交
         if: steps.src.outputs.file != ''
+        env:
+          SRC: ${{ steps.src.outputs.file }}
         run: |
-          git rm -q --cached --ignore-unmatch inbox/*.xlsx || true
-          rm -f inbox/*.xlsx
           git config user.name "warroom-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A data photos inbox
-          if git diff --cached --quiet; then echo "資料無變動"; exit 0; fi
-          git commit -m "戰情資料更新 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
-          git pull --rebase
-          git push
+          cp "$SRC" "$RUNNER_TEMP/src.xlsx"
+          # 同時有兩次更新時：推送衝突就改拿最新資料重新合併再推（合併以最新問卷為準，重跑結果相同）
+          for i in 1 2 3; do
+            if [ "$i" -gt 1 ]; then git fetch -q origin main && git reset -q --hard origin/main; fi
+            python scripts/build_data.py "$RUNNER_TEMP/src.xlsx"
+            git rm -q --cached --ignore-unmatch inbox/*.xlsx || true
+            rm -f inbox/*.xlsx
+            git add -A data photos inbox
+            if git diff --cached --quiet; then echo "資料無變動"; exit 0; fi
+            git commit -q -m "戰情資料更新 $(TZ=Asia/Taipei date '+%Y-%m-%d %H:%M')"
+            if git pull -q --rebase && git push -q; then echo "已推送"; exit 0; fi
+            git rebase --abort 2>/dev/null || true
+            echo "推送衝突，第 $i 次重試"; sleep $((RANDOM % 20 + 10))
+          done
+          exit 1
