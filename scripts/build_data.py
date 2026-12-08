@@ -379,14 +379,14 @@ def main(xlsx_path):
         })
     geo.save()
 
-    # 這次檔案內：同一店家多筆 → 只留最新一筆，並記下每筆拜訪的識別（日期｜時間）
-    latest, recs = {}, {}
+    # 這次檔案內：同一店家多筆 → 依拜訪先後排好，一筆一筆併入（較早那次的照片會留成「前次照片」）
+    by_id, recs = {}, {}
     for s in stores:
         k = s["id"]
         recs.setdefault(k, set()).add(f'{s["visit"]}|{s["_ts"]}')
-        if k not in latest or (s["visit"], s["_ts"]) >= (latest[k]["visit"], latest[k]["_ts"]):
-            latest[k] = s
-    new_stores = latest
+        by_id.setdefault(k, []).append(s)
+    for lst in by_id.values():
+        lst.sort(key=lambda x: (x["visit"], x["_ts"]))
 
     # 與現有資料合併：新檔有的店 → 比較誰比較新（資料與照片整筆換成最新）；新檔沒有的店 → 保留
     old_file = DATA / "stores.json"
@@ -402,18 +402,22 @@ def main(xlsx_path):
             out.add(st["visit"])
         return out
 
-    for k, s in new_stores.items():
-        o = merged.get(k)
-        dates = (visit_dates(o) if o else set()) | {r.split("|")[0] for r in recs[k]}
-        if o is None:
-            added += 1
-        elif s["visit"] >= o.get("visit", ""):
-            replaced += 1  # 同一天重抓 → 以這次匯出為準（含之後補傳的照片、修改）
-        else:
-            kept_old += 1
-            s = o  # 現有資料比較新（例如重抓到舊檔），保留現有
+    def prev_from(o, s):
+        """s 取代 o 時的「前次照片」：每類照片各自記最近一次「比 s 早的拜訪」拍的照片 {類別: {"d": 日期, "p": [照片]}}"""
+        if s["visit"] == o.get("visit", ""):  # 同一天重抓 → 前次照片不變
+            return dict(o.get("prev") or {})
+        out = {}
+        for cat in set(o.get("photos") or {}) | set(o.get("prev") or {}):
+            if (o.get("photos") or {}).get(cat):
+                out[cat] = {"d": o.get("visit", ""), "p": o["photos"][cat]}
+            elif (o.get("prev") or {}).get(cat):
+                out[cat] = o["prev"][cat]
+        return out
+
+    def merge_one(o, s, dates):
+        """s（較新或同一天的問卷）取代現有資料 o：數據與照片換成 s，前次照片另外保留"""
         s = dict(s)
-        if o and s is not o:
+        if o:
             # 這次匯出沒有的欄位（空白）沿用現有資料
             for f in ("office", "sales", "phone", "area"):
                 if not s.get(f) and o.get(f):
@@ -421,10 +425,36 @@ def main(xlsx_path):
             if not s.get("address") and o.get("address"):
                 for f in ("address", "county", "town", "lat", "lng", "precision"):
                     s[f] = o.get(f)
+        s["prev"] = prev_from(o, s) if o else {}
         s["ts"] = s.pop("_ts", s.get("ts", ""))
         s["recs"] = sorted(dates)
         s["visits"] = len(dates)
-        merged[k] = s
+        return s
+
+    for k, lst in by_id.items():
+        o0 = merged.get(k)
+        dates = (visit_dates(o0) if o0 else set()) | {r.split("|")[0] for r in recs[k]}
+        if o0 is None:
+            added += 1
+        elif lst[-1]["visit"] >= o0.get("visit", ""):
+            replaced += 1
+        else:
+            kept_old += 1
+        for s in lst:
+            o = merged.get(k)
+            if o is not None and s["visit"] < o.get("visit", ""):
+                # 現有資料比較新（例如補抓舊資料）→ 保留現有；這筆較舊的照片若比現有的「前次照片」新就補進去
+                o = merged[k] = dict(o)
+                pv = dict(o.get("prev") or {})
+                for cat, ps in (s.get("photos") or {}).items():
+                    if ps and (cat not in pv or pv[cat]["d"] <= s["visit"]):
+                        pv[cat] = {"d": s["visit"], "p": ps}
+                o["prev"] = pv
+                o["recs"] = sorted(dates)
+                o["visits"] = len(dates)
+                continue
+            merged[k] = merge_one(o, s, dates)
+
     for s in merged.values():  # 舊格式的拜訪紀錄一併轉成日期
         if any("|" in r or r.startswith("legacy") for r in s.get("recs") or []):
             s["recs"] = sorted(visit_dates(s))
@@ -448,6 +478,7 @@ def main(xlsx_path):
 
     # 清掉沒有任何店家使用的照片
     used = {p for s in stores for ps in s.get("photos", {}).values() for p in ps}
+    used |= {p for s in stores for v in (s.get("prev") or {}).values() for p in v["p"]}  # 前次照片也要留
     for p in PHOTOS.glob("*.jpg"):
         if f"photos/{p.name}" not in used:
             p.unlink()

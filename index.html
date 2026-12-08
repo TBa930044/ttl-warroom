@@ -244,8 +244,18 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; pa
 .gallery .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
 .gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 2px; cursor: zoom-in; background: var(--track); }
 .gallery img:hover { opacity: .88; }
+/* 本次（左）｜前次（右）並排比較 */
+.gallery .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.gallery .cmp > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.gallery .cmp .imgs { grid-template-columns: repeat(auto-fit, minmax(130px, 240px)); }
+.gallery .dt { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-family: "IBM Plex Sans", sans-serif; }
+.gallery .dt b { color: var(--text); font-weight: 600; margin-right: 6px; }
+.gallery .cmp .old img { filter: saturate(.85); }
+.gallery .none { font-size: 12px; color: var(--muted); padding: 18px 0; }
+#lightbox { flex-direction: column; }
+#lightbox .cap { color: #ddd; font-size: 13px; margin-top: 8px; text-align: center; }
 #lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .92); display: none; place-items: center; cursor: zoom-out; padding: 16px; }
-#lightbox.show { display: grid; }
+#lightbox.show { display: flex; align-items: center; justify-content: center; }
 #lightbox img { max-width: 100%; max-height: 92vh; }
 
 footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); line-height: 1.7; }
@@ -384,7 +394,7 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
 
 <div id="tip"></div>
 <div id="modal"><div class="mbox" id="mbox"></div></div>
-<div id="lightbox"><img alt=""></div>
+<div id="lightbox"><img alt=""><div class="cap"></div></div>
 
 <script>
 const THEMES = [
@@ -1002,12 +1012,20 @@ function showTownTip(e, f) {
 const modal = document.getElementById("modal"), lb = document.getElementById("lightbox");
 function openStore(s) {
   hideTip();
-  const gal = Object.keys(PHOTO_LABEL).filter(k => s.photos[k]?.length).map(k =>
-    `<h4>${PHOTO_LABEL[k]}</h4><div class="imgs">${s.photos[k].map(p => `<img src="${p}" loading="lazy" alt="${PHOTO_LABEL[k]}">`).join("")}</div>`).join("");
+  // 每類照片：本次（左）｜前次拜訪（右）並排，看排面變化
+  const md = d => d ? d.slice(5).replace("-", "/") : "";
+  const imgs = (ps, label, d) => `<div class="imgs">${ps.map(p => `<img src="${p}" loading="lazy" alt="${label}" data-cap="${label}・${md(d)}">`).join("")}</div>`;
+  const prev = s.prev || {};
+  const gal = Object.keys(PHOTO_LABEL).filter(k => s.photos[k]?.length || prev[k]?.p?.length).map(k => {
+    const now = s.photos[k]?.length ? imgs(s.photos[k], PHOTO_LABEL[k], s.visit) : '<div class="none">本次沒有拍</div>';
+    if (!prev[k]?.p?.length) return `<h4>${PHOTO_LABEL[k]}</h4><div class="dt"><b>${md(s.visit)}</b>本次</div>${now}`;
+    return `<h4>${PHOTO_LABEL[k]}</h4><div class="cmp"><div><div class="dt"><b>${md(s.visit)}</b>本次</div>${now}</div>`
+      + `<div class="old"><div class="dt"><b>${md(prev[k].d)}</b>前次</div>${imgs(prev[k].p, PHOTO_LABEL[k], prev[k].d)}</div></div>`;
+  }).join("");
   document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>
     <h2>${s.grade ? `<span class="grade ${s.grade}">${s.grade}級</span>` : ""}${esc(s.name)}</h2>
     <div class="meta">${esc(s.type)}・${esc(s.address)}${s.phone ? "・" + esc(s.phone) : ""}</div>
-    <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共拜訪 ${s.visits} 次，資料與照片皆為最新一次）` : ""}</div>
+    <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共拜訪 ${s.visits} 次；數據為最新一次，照片並列本次與前次）` : ""}</div>
     <div class="mgrid">
       <div class="kpi"><div class="k">台啤排面佔有率</div><div class="v" style="color:var(--ttl)">${fmtP(s.share)}</div></div>
       <div class="kpi"><div class="k">台啤 / 競品排面</div><div class="v">${s.ttlFacings} / ${s.compFacings ?? "未填"}</div></div>
@@ -1022,7 +1040,7 @@ function openStore(s) {
 }
 modal.addEventListener("click", e => {
   if (e.target === modal || e.target.closest(".mclose")) modal.classList.remove("show");
-  if (e.target.tagName === "IMG") { lb.querySelector("img").src = e.target.src; lb.classList.add("show"); }
+  if (e.target.tagName === "IMG") { lb.querySelector("img").src = e.target.src; lb.querySelector(".cap").textContent = e.target.dataset.cap || ""; lb.classList.add("show"); }
 });
 lb.addEventListener("click", () => lb.classList.remove("show"));
 document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classList.contains("show") ? lb.classList.remove("show") : modal.classList.remove("show"); } });
