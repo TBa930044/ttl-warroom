@@ -439,7 +439,7 @@ Promise.all([
   placeStores();
   const r = DATA.range || [];
   document.getElementById("meta").innerHTML =
-    `資料更新 <span class="num">${DATA.updated}</span><span class="sm-hide"><span class="sep">·</span>拜訪 <span class="num">${(r[0] || "–").slice(5).replace("-", "/")}–${(r[1] || "–").slice(5).replace("-", "/")}</span></span><span class="sep">·</span><span class="live" title="週一至週五 08:17–22:17">每 2 小時自動更新</span>`;
+    `資料更新 <span class="num">${DATA.updated}</span><span class="sm-hide"><span class="sep">·</span>拜訪 <span class="num">${(r[0] || "–").slice(5).replace("-", "/")}–${(r[1] || "–").slice(5).replace("-", "/")}</span></span><span class="sep">·</span><span class="live" title="08:15–20:15 每 2 小時，另 21:00 一次">每 2 小時自動更新</span>`;
   document.getElementById("foot").textContent =
     `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的資料與照片呈現。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();
