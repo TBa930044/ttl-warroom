@@ -407,6 +407,9 @@ const COUNTIES = ["台中市", "彰化縣", "南投縣"];
 const SHORT = { "台中市": "台中區", "彰化縣": "彰化區", "南投縣": "南投區" };
 const TILT = 44 * Math.PI / 180, LAYERS = 12;
 let FOCAL = 2000;
+// 縮圖：photos/s/（列表小頭像）、photos/t/（預覽與照片格子）；點開放大才載原圖。縮圖不存在時改載原圖
+const TH = (p, k = "t") => p.replace("photos/", `photos/${k}/`);
+const thImg = (p, k, attrs = "") => `<img src="${TH(p, k)}" data-full="${p}" onerror="this.onerror=null;this.src=this.dataset.full" loading="lazy" ${attrs}>`;
 const PHOTO_LABEL = { display: "陳列排面", promo: "廣宣佈置", store: "店況照", activity: "活動辦理" };
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
@@ -451,7 +454,7 @@ Promise.all([
   document.getElementById("meta").innerHTML =
     `資料更新 <span class="num">${DATA.updated}</span><span class="sm-hide"><span class="sep">·</span>拜訪 <span class="num">${(r[0] || "–").slice(5).replace("-", "/")}–${(r[1] || "–").slice(5).replace("-", "/")}</span></span><span class="sep">·</span><span class="live" title="08:15–20:15 每 2 小時，另 21:00 一次">每 2 小時自動更新</span>`;
   document.getElementById("foot").textContent =
-    `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的資料與照片呈現。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
+    `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的數據呈現，照片並列最新與前一次拜訪。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();
   window.addEventListener("resize", () => { buildScene(); });
 }).catch(err => {
@@ -987,7 +990,7 @@ function showStoreTip(e, s) {
   if (tipKey !== s.id) {
     tipKey = s.id;
     const ph = (s.photos.display || s.photos.store || s.photos.promo || s.photos.activity || [])[0];
-    tip.innerHTML = `<div class="ph" style="${ph ? `background-image:url('${ph}')` : ""}">${ph ? "" : "無照片"}</div>
+    tip.innerHTML = `<div class="ph" style="${ph ? `background-image:url('${TH(ph)}')` : ""}">${ph ? "" : "無照片"}</div>
       <div class="bd"><div class="tt">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}</div>
       <div class="meta">${esc(s.type)}・${esc(s.town)}・${esc(s.sales)}・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共 ${s.visits} 次）` : ""}</div>
       ${s.compFacings == null ? `<div class="share"><span style="color:var(--ttl)">台啤 ${s.ttlFacings} 排</span><span style="color:var(--muted)">競品排面未填</span></div>` : shareBlock({ ttl: s.ttlFacings, comp: s.compFacings, share: s.share }, " 排")}
@@ -1014,7 +1017,7 @@ function openStore(s) {
   hideTip();
   // 每類照片：本次（左）｜前次拜訪（右）並排，看排面變化
   const md = d => d ? d.slice(5).replace("-", "/") : "";
-  const imgs = (ps, label, d) => `<div class="imgs">${ps.map(p => `<img src="${p}" loading="lazy" alt="${label}" data-cap="${label}・${md(d)}">`).join("")}</div>`;
+  const imgs = (ps, label, d) => `<div class="imgs">${ps.map(p => thImg(p, "t", `alt="${label}" data-cap="${label}・${md(d)}"`)).join("")}</div>`;
   const prev = s.prev || {};
   const gal = Object.keys(PHOTO_LABEL).filter(k => s.photos[k]?.length || prev[k]?.p?.length).map(k => {
     const now = s.photos[k]?.length ? imgs(s.photos[k], PHOTO_LABEL[k], s.visit) : '<div class="none">本次沒有拍</div>';
@@ -1040,7 +1043,7 @@ function openStore(s) {
 }
 modal.addEventListener("click", e => {
   if (e.target === modal || e.target.closest(".mclose")) modal.classList.remove("show");
-  if (e.target.tagName === "IMG") { lb.querySelector("img").src = e.target.src; lb.querySelector(".cap").textContent = e.target.dataset.cap || ""; lb.classList.add("show"); }
+  if (e.target.tagName === "IMG") { lb.querySelector("img").src = e.target.dataset.full || e.target.src; lb.querySelector(".cap").textContent = e.target.dataset.cap || ""; lb.classList.add("show"); }
 });
 lb.addEventListener("click", () => lb.classList.remove("show"));
 document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classList.contains("show") ? lb.classList.remove("show") : modal.classList.remove("show"); } });
@@ -1111,7 +1114,7 @@ function renderPanel() {
 }
 function thumb(s) {
   const ph = (s.photos.store || s.photos.display || s.photos.promo || s.photos.activity || [])[0];
-  return ph ? `<img class="th" src="${ph}" loading="lazy" alt="">` : `<span class="th">${esc((s.name || "?").slice(0, 1))}</span>`;
+  return ph ? thImg(ph, "s", 'class="th" alt=""') : `<span class="th">${esc((s.name || "?").slice(0, 1))}</span>`;
 }
 document.getElementById("breakdown").addEventListener("click", e => {
   const r = e.target.closest(".hbar"); if (!r) return;

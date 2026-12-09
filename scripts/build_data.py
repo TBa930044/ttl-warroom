@@ -272,6 +272,22 @@ def save_photo(blob):
     return f"photos/{h}.jpg"
 
 
+# 縮圖：網頁列表／預覽／照片格子用小圖，點開放大才載原圖（原圖約 80KB，s 約 4KB、t 約 20KB）
+THUMBS = {"s": 120, "t": 400}
+
+
+def ensure_thumbs(rel):
+    src = ROOT / rel
+    for k, w in THUMBS.items():
+        tp = PHOTOS / k / src.name
+        if tp.exists() or not src.exists():
+            continue
+        tp.parent.mkdir(exist_ok=True)
+        im = Image.open(src).convert("RGB")
+        im.thumbnail((w, w))
+        im.save(tp, "JPEG", quality=70, optimize=True, progressive=True)
+
+
 def main(xlsx_path):
     DATA.mkdir(parents=True, exist_ok=True)
     PHOTOS.mkdir(parents=True, exist_ok=True)
@@ -479,9 +495,11 @@ def main(xlsx_path):
     # 清掉沒有任何店家使用的照片
     used = {p for s in stores for ps in s.get("photos", {}).values() for p in ps}
     used |= {p for s in stores for v in (s.get("prev") or {}).values() for p in v["p"]}  # 前次照片也要留
-    for p in PHOTOS.glob("*.jpg"):
+    for p in [*PHOTOS.glob("*.jpg"), *(q for k in THUMBS for q in (PHOTOS / k).glob("*.jpg"))]:
         if f"photos/{p.name}" not in used:
             p.unlink()
+    for p in used:
+        ensure_thumbs(p)
     used_photos = used
 
     visits = sorted(s["visit"] for s in stores if s.get("visit"))
