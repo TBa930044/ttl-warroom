@@ -10,8 +10,12 @@ on:
         description: "補抓迄日（例 2026-10-31，留空 = 今天）"
         required: false
       asset:
-        description: "（外掛自動上傳用）Release inbox 的附件檔名"
+        description: "（外掛自動上傳用，請留空）Release inbox 的附件檔名"
         required: false
+      try_github:
+        description: "改由 GitHub 直接登入業務王抓（目前被 Cloudflare 封鎖，通常不用勾）"
+        type: boolean
+        default: false
   push:
     # 手動備案：把業務王匯出的 Excel 上傳到 inbox/ 就會自動更新
     branches: [main]   # 只看 main 分支（外掛建立 Release 標籤 inbox 時不要誤觸發）
@@ -60,6 +64,9 @@ jobs:
           elif [ -n "$f" ]; then
             echo "使用上傳的檔案 $f"
             echo "file=$f" >> "$GITHUB_OUTPUT"
+          elif [ "${{ inputs.try_github }}" != "true" ]; then
+            echo "::error title=請改用外掛更新::業務王封鎖 GitHub 連線，GitHub 無法自己抓資料。請在你電腦的 Chrome 按外掛圖示「我的問卷匯出」→「立即執行一次」。"
+            exit 1
           else
             python -m playwright install --with-deps chromium
             python scripts/fetch_ubm.py "$RUNNER_TEMP/ubm.xlsx"
