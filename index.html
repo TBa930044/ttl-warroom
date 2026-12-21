@@ -6,12 +6,13 @@
 <title>台啤餐飲通路戰情</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@700;900&family=Space+Grotesk:wght@500;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <style>
 /* ===== 主題（顏色取自產品罐身與海報）=====
-   版面原則：平面、細線分隔、字級與數字排版建立層次；不用玻璃霧面、光暈、漸層按鈕。
+   四個品牌主題的版面原則：平面、細線分隔、字級與數字排版建立層次；不用玻璃霧面、光暈、漸層按鈕。
+   「科技」主題（預設，2026-12-21 起）例外：比照英政工具庫的視覺（淺底極光、粒子網、漸層字、玻璃卡片＋HUD 角框），樣式集中在檔尾。
    地圖：區塊（佔有率）用同色系深淺；店家圓點用實色＋底色描邊；道路低調細線。 */
 :root, [data-theme="classic"] {
   --bg: #0c1823; --panel: #111f2c; --panel-solid: #111f2c; --line: rgba(205, 222, 240, .13); --rule: rgba(232, 240, 248, .82);
@@ -24,6 +25,21 @@
   --road-hwy: rgba(255, 240, 210, .62); --road-major: rgba(230, 242, 255, .4); --road-minor: rgba(230, 242, 255, .2); --road-case: rgba(0, 8, 20, .3); --rail: rgba(230, 242, 255, .5);
   --glass: #111f2c; --shadow: rgba(0, 0, 0, .45);
   --co-nl: #e2564a; --co-hk: #5b93d8; --co-kr: #e3a73a; --co-ot: #8f9aa6; --badge: #e5352b;
+}
+/* 科技（與「英政工具庫」同一套視覺）：淺底、流動極光＋粒子網＋格線、漸層字、玻璃卡片＋HUD 角框。三個主色 a→b→c 做漸層 */
+[data-theme="tech"] {
+  --ta: #00c2ff; --tb: #7b2dff; --tc: #ff2d95;
+  --mono: "JetBrains Mono", Consolas, monospace; --disp: "Space Grotesk", "IBM Plex Sans", "Noto Sans TC", sans-serif;
+  --bg: #f4f6fb; --panel: rgba(255, 255, 255, .74); --panel-solid: #ffffff; --line: rgba(13, 16, 32, .09); --rule: rgba(13, 16, 32, .82);
+  --text: #0d1020; --muted: #5a6278;
+  --accent: #7b2dff; --accent-2: #00c2ff; --on-accent: #ffffff;
+  --ttl: #10b47a; --comp: #f0508c; --grade: #ff2d95;
+  --land-top: #eef0fc; --land-top-2: #a493ff; --land-side: #c3c7ec; --land-dim: #f0f1f8; --land-edge: #ffffff;
+  --track: rgba(13, 16, 32, .06); --hover: rgba(123, 45, 255, .05);
+  --halo: #f7f8fd; --ctx-stroke: rgba(13, 16, 32, .08); --town-edge: rgba(90, 70, 200, .45); --pin-halo: rgba(40, 20, 120, .32);
+  --road-hwy: rgba(70, 60, 130, .55); --road-major: rgba(70, 60, 130, .38); --road-minor: rgba(70, 60, 130, .2); --road-case: rgba(255, 255, 255, .75); --rail: rgba(60, 50, 120, .5);
+  --glass: #ffffff; --shadow: rgba(60, 40, 160, .2);
+  --co-nl: #ff3b6b; --co-hk: #2f6bff; --co-kr: #ffaa00; --co-ot: #9aa3b8; --badge: #ff2d55;
 }
 /* 金牌啤酒：銀色罐身 ＋ 綠色主帶 #0b8e38 ＋ 紅色「金牌」#bd3a1c */
 [data-theme="gold"] {
@@ -66,6 +82,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+.fx, .logo, .kicker b, .kicker .k-en { display: none; }
+.brand { display: flex; align-items: center; gap: 16px; }
 body {
   background: var(--bg); color: var(--text);
   font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
@@ -357,7 +375,8 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
   .board { margin: 0 16px; }
   .board-head .note { margin-left: 0; width: 100%; }
   .board-body { flex-direction: column; gap: 10px; }
-  .bgrp .cells { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bgrp { width: 100%; min-width: 0; }
+  .bgrp .cells { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
   .bgrp .cells::-webkit-scrollbar { display: none; }
   .bcell { min-width: 64px; padding-right: 10px; flex: none; }
   .bcell .p { font-size: 19px; }
@@ -393,14 +412,173 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
   .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
   .mgrid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* =====================================================================
+   科技主題（data-theme="tech"）：只在這個主題生效的外觀，版面結構不變
+   ===================================================================== */
+[data-theme="tech"] body { background: var(--bg); }
+[data-theme="tech"] .fx { display: block; position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
+[data-theme="tech"] .aurora { position: absolute; inset: -20%; filter: blur(70px); opacity: .5; }
+[data-theme="tech"] .aurora i { position: absolute; width: 46vw; height: 46vw; border-radius: 50%; mix-blend-mode: multiply; }
+[data-theme="tech"] .aurora i:nth-child(1) { background: var(--ta); top: 0; left: 5%; animation: tf1 18s ease-in-out infinite alternate; }
+[data-theme="tech"] .aurora i:nth-child(2) { background: var(--tb); top: 10%; right: 0; opacity: .55; animation: tf2 22s ease-in-out infinite alternate; }
+[data-theme="tech"] .aurora i:nth-child(3) { background: var(--tc); bottom: 0; left: 35%; opacity: .4; animation: tf3 20s ease-in-out infinite alternate; }
+@keyframes tf1 { to { transform: translate(18vw, 12vh) scale(1.15); } }
+@keyframes tf2 { to { transform: translate(-20vw, 18vh) scale(.9); } }
+@keyframes tf3 { to { transform: translate(-12vw, -16vh) scale(1.2); } }
+[data-theme="tech"] .veil { position: absolute; inset: 0; background: rgba(255, 255, 255, .55); }
+[data-theme="tech"] .gridbg { position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(13, 16, 32, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(13, 16, 32, .05) 1px, transparent 1px);
+  background-size: 56px 56px; -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 80%); mask-image: radial-gradient(ellipse at 50% 0%, #000 30%, transparent 80%); }
+[data-theme="tech"] #fxnet { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* 報頭：漸層 logo、等寬小標、流光大標 */
+[data-theme="tech"] header { border-bottom: 0; padding: 22px 0 14px; align-items: center; }
+[data-theme="tech"] .logo { display: grid; place-items: center; position: relative; width: 60px; height: 60px; border-radius: 18px; flex-shrink: 0;
+  font: 900 32px/1 "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #fff;
+  background: linear-gradient(135deg, var(--ta), var(--tb) 55%, var(--tc)); background-size: 200% 200%; animation: tflow 6s linear infinite;
+  box-shadow: 0 14px 36px -10px var(--tb), inset 0 1px 0 rgba(255, 255, 255, .5); }
+[data-theme="tech"] .logo::after { content: ""; position: absolute; inset: -6px; border-radius: 24px; border: 1.5px dashed var(--tb); opacity: .45; animation: tspin 14s linear infinite; }
+@keyframes tspin { to { transform: rotate(360deg); } }
+@keyframes tflow { to { background-position: 200% 200%; } }
+[data-theme="tech"] .kicker { font: 700 11.5px/1 var(--mono); letter-spacing: .3em; color: var(--tb); margin-bottom: 8px; }
+[data-theme="tech"] .kicker b { display: inline-block; width: 26px; height: 2px; background: linear-gradient(90deg, var(--ta), var(--tc)); vertical-align: middle; margin-right: 10px; }
+[data-theme="tech"] .kicker .k-en { display: inline; }
+[data-theme="tech"] .brand h1 { font: 900 38px/1.1 "Noto Sans TC", "Microsoft JhengHei", sans-serif; letter-spacing: .04em; margin: 0 0 8px;
+  background: linear-gradient(100deg, var(--text) 20%, var(--tb) 45%, var(--tc) 55%, var(--text) 80%); background-size: 250% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: tshine 7s linear infinite; }
+@keyframes tshine { from { background-position: 120% 0; } to { background-position: -130% 0; } }
+[data-theme="tech"] .brand p { font-family: var(--mono); font-size: 12px; letter-spacing: .02em; }
+[data-theme="tech"] .live::before { background: #18d26e; animation: tping 1.8s infinite; }
+@keyframes tping { 0% { box-shadow: 0 0 0 0 rgba(24, 210, 110, .6); } 70%, 100% { box-shadow: 0 0 0 7px rgba(24, 210, 110, 0); } }
+[data-theme="tech"] .ctl-label { font: 700 11px/1 var(--mono); letter-spacing: .14em; color: var(--muted); }
+[data-theme="tech"] select.region { border-radius: 12px; border-color: rgba(13, 16, 32, .1); background-color: rgba(255, 255, 255, .8);
+  box-shadow: 0 6px 18px -12px rgba(13, 16, 32, .45); backdrop-filter: blur(8px); }
+[data-theme="tech"] select.region:hover, [data-theme="tech"] select.region:focus { border-color: var(--tb); }
+[data-theme="tech"] .themes { border: 0; padding: 0; gap: 4px; }
+[data-theme="tech"] .themes button { border-radius: 999px; padding: 5px 10px; background: rgba(255, 255, 255, .78); border: 1px solid rgba(13, 16, 32, .12); color: var(--text); }
+[data-theme="tech"] .themes button.on { background: rgba(255, 255, 255, .9); color: var(--tb); border-color: var(--tb); box-shadow: 0 0 0 1px var(--tb) inset; }
+[data-theme="tech"] .swatch { border-radius: 50%; }
+
+/* 玻璃卡片＋HUD 角框（價格看板、地圖、右側各段、活動視窗） */
+[data-theme="tech"] .board, [data-theme="tech"] .card, [data-theme="tech"] .side .section, [data-theme="tech"] .mbox {
+  position: relative; background: var(--panel); border: 1px solid rgba(255, 255, 255, .9); border-radius: 20px; backdrop-filter: blur(14px);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 12px 32px -20px rgba(13, 16, 32, .5); }
+[data-theme="tech"] .map-card { position: sticky; }
+[data-theme="tech"] .board::before, [data-theme="tech"] .map-card::before, [data-theme="tech"] .side .section::before, [data-theme="tech"] .mbox::before,
+[data-theme="tech"] .board::after, [data-theme="tech"] .map-card::after, [data-theme="tech"] .side .section::after, [data-theme="tech"] .mbox::after {
+  content: ""; position: absolute; width: 14px; height: 14px; border-color: var(--tb); opacity: .4; pointer-events: none; z-index: 5; transition: opacity .25s, width .25s, height .25s; }
+[data-theme="tech"] .board::before, [data-theme="tech"] .map-card::before, [data-theme="tech"] .side .section::before, [data-theme="tech"] .mbox::before {
+  top: 10px; left: 10px; border-top: 2px solid; border-left: 2px solid; }
+[data-theme="tech"] .board::after, [data-theme="tech"] .map-card::after, [data-theme="tech"] .side .section::after, [data-theme="tech"] .mbox::after {
+  bottom: 10px; right: 10px; border-bottom: 2px solid; border-right: 2px solid; }
+[data-theme="tech"] .board:hover::before, [data-theme="tech"] .board:hover::after, [data-theme="tech"] .side .section:hover::before, [data-theme="tech"] .side .section:hover::after {
+  opacity: 1; width: 20px; height: 20px; }
+[data-theme="tech"] .board, [data-theme="tech"] .side .section { animation: trise .6s cubic-bezier(.2, .8, .2, 1) both; }
+[data-theme="tech"] .side .section:nth-child(2) { animation-delay: .06s; } [data-theme="tech"] .side .section:nth-child(3) { animation-delay: .12s; }
+[data-theme="tech"] .side .section:nth-child(4) { animation-delay: .18s; }
+@keyframes trise { from { opacity: 0; transform: translateY(18px) scale(.985); } }
+[data-theme="tech"] .board { margin: 0 24px; padding: 16px 22px 16px; }
+[data-theme="tech"] .side { gap: 18px; }
+[data-theme="tech"] .side .section { padding: 16px 18px 14px; }
+[data-theme="tech"] .section h3, [data-theme="tech"] .board-head h3 { font: 800 14.5px/1.35 "Noto Sans TC", sans-serif; letter-spacing: .04em; }
+[data-theme="tech"] .section h3 small.key { white-space: nowrap; }
+[data-theme="tech"] .section h3 > span:first-child::before, [data-theme="tech"] .board-head h3::before {
+  content: ""; display: inline-block; width: 4px; height: 14px; border-radius: 2px; margin-right: 8px; vertical-align: -1px;
+  background: linear-gradient(180deg, var(--ta), var(--tb), var(--tc)); }
+[data-theme="tech"] .map-head h2 { font: 900 26px/1.2 "Noto Sans TC", sans-serif; }
+[data-theme="tech"] .zoom-btns, [data-theme="tech"] .legend { border-radius: 12px; border-color: rgba(13, 16, 32, .08); background: rgba(255, 255, 255, .85);
+  box-shadow: 0 8px 22px -14px rgba(13, 16, 32, .5); backdrop-filter: blur(8px); }
+[data-theme="tech"] .zoom-btns button:hover { color: var(--tb); }
+[data-theme="tech"] .back-btn, [data-theme="tech"] .mback { border-radius: 999px; border-color: rgba(13, 16, 32, .12); background: #fff; }
+[data-theme="tech"] .back-btn:hover, [data-theme="tech"] .mback:hover { border-color: var(--tb); color: var(--tb); }
+
+/* 數字：Space Grotesk */
+[data-theme="tech"] .num, [data-theme="tech"] .region-label .pct, [data-theme="tech"] .kpi .v, [data-theme="tech"] .hbar .val, [data-theme="tech"] .srow .pct,
+[data-theme="tech"] .bcell .p, [data-theme="tech"] .lgd .v, [data-theme="tech"] .donut-c, [data-theme="tech"] #tip .share { font-family: var(--disp); }
+[data-theme="tech"] .kpis { border: 0; gap: 8px; }
+[data-theme="tech"] .kpi { background: rgba(255, 255, 255, .7); border: 1px solid rgba(13, 16, 32, .07); border-radius: 12px; padding: 8px 10px; }
+[data-theme="tech"] .kpi + .kpi { border-left: 1px solid rgba(13, 16, 32, .07); }
+[data-theme="tech"] .kpi:first-child { padding-left: 10px; }
+[data-theme="tech"] .kpi .k { font: 700 10.5px/1.3 "Noto Sans TC", sans-serif; letter-spacing: .06em; }
+[data-theme="tech"] .kpi .v { font-weight: 700; background: linear-gradient(135deg, var(--tb), var(--tc)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+[data-theme="tech"] .mgrid { border: 0; gap: 8px; }
+
+/* 價格看板 */
+[data-theme="tech"] .bgrp h4 { font: 700 11px/1.4 var(--mono); letter-spacing: .14em; }
+[data-theme="tech"] .bcell { margin: 6px 8px 0 0; padding: 6px 12px 5px; border-radius: 12px; background: rgba(255, 255, 255, .62); border: 1px solid rgba(13, 16, 32, .06); transition: border-color .2s, box-shadow .2s, transform .2s; }
+[data-theme="tech"] .bcell:hover { border-color: var(--tb); box-shadow: 0 10px 22px -14px var(--tb); transform: translateY(-1px); }
+[data-theme="tech"] .bcell .p { font-weight: 700; font-size: 23px; letter-spacing: -.01em; }
+[data-theme="tech"] .bcell:hover .p { color: var(--tb); }
+[data-theme="tech"] .bcell .m { font-family: var(--mono); font-size: 9.5px; }
+
+/* 分頁、排序：膠囊按鈕 */
+[data-theme="tech"] .board-head .tabs, [data-theme="tech"] .list-tools { gap: 6px; border-bottom: 0; }
+[data-theme="tech"] .chip { border: 1px solid rgba(13, 16, 32, .12); border-radius: 999px; padding: 4px 11px; margin: 0; background: rgba(255, 255, 255, .78); color: var(--text); }
+[data-theme="tech"] .chip:hover { border-color: var(--tb); }
+[data-theme="tech"] .chip.on { border-color: var(--tb); color: var(--tb); box-shadow: 0 0 0 1px var(--tb) inset; font-weight: 700; }
+[data-theme="tech"] .chip .cnt { font-family: var(--mono); font-size: 10.5px; }
+
+/* 左側競品活動：玻璃圖示＋漸層提醒數字 */
+[data-theme="tech"] .acts .ttl { border-top: 0; font: 700 10.5px/1.4 var(--mono); letter-spacing: .22em; color: var(--tb); }
+[data-theme="tech"] .actbtn .ic { width: 58px; height: 58px; border-radius: 18px; background: rgba(255, 255, 255, .78); border: 1px solid rgba(255, 255, 255, .95);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .9) inset, 0 10px 24px -14px rgba(13, 16, 32, .55); backdrop-filter: blur(10px); color: var(--tb); transition: box-shadow .25s, transform .25s; }
+[data-theme="tech"] .actbtn:hover .ic { transform: translateY(-2px); box-shadow: 0 0 0 1.5px var(--tb), 0 16px 30px -14px var(--tb); }
+[data-theme="tech"] .actbtn .lb { font-weight: 700; font-size: 12px; }
+[data-theme="tech"] .actbtn .badge { background: linear-gradient(135deg, var(--tc), #ff3b3b); font-family: var(--disp); box-shadow: 0 0 0 2px #fff, 0 6px 14px -4px var(--tc); }
+[data-theme="tech"] .actbtn.none .ic { color: var(--muted); }
+
+/* 長條、圓餅、清單 */
+[data-theme="tech"] .hbar .track, [data-theme="tech"] .pres .track, [data-theme="tech"] .cobar, [data-theme="tech"] .mini, [data-theme="tech"] .split { border-radius: 999px; overflow: hidden; }
+[data-theme="tech"] .hbar .t, [data-theme="tech"] .split .t { background: linear-gradient(90deg, #0bbf7e, #3ad7a0); }
+[data-theme="tech"] .pres .fill { background: linear-gradient(90deg, var(--ta), var(--tb)); border-radius: 999px; }
+[data-theme="tech"] .lgd i { border-radius: 50%; }
+[data-theme="tech"] .lgd:hover, [data-theme="tech"] .srow:hover { background: var(--hover); border-radius: 10px; }
+[data-theme="tech"] .srow .th { border-radius: 10px; }
+[data-theme="tech"] .grade { border-radius: 5px; font-family: var(--mono); }
+[data-theme="tech"] .warnbox { border-left-color: var(--tc); }
+[data-theme="tech"] .co-back { color: var(--tb); font-weight: 700; }
+
+/* 提示框、店家視窗、照片 */
+[data-theme="tech"] #tip { border-radius: 16px; border-color: rgba(255, 255, 255, .9); box-shadow: 0 22px 44px -20px rgba(60, 40, 160, .55); }
+[data-theme="tech"] #modal { background: rgba(13, 16, 32, .35); backdrop-filter: blur(6px); }
+[data-theme="tech"] .mbox { background: rgba(255, 255, 255, .94); padding: 26px 28px; }
+[data-theme="tech"] .mbox h2 { font: 900 26px/1.25 "Noto Sans TC", sans-serif; }
+[data-theme="tech"] .mclose { border-radius: 10px; }
+[data-theme="tech"] .mclose:hover { color: var(--tb); border-color: var(--tb); }
+[data-theme="tech"] .tag { border-radius: 8px; background: rgba(255, 255, 255, .7); }
+[data-theme="tech"] .gallery img, [data-theme="tech"] .actcard .imgs img { border-radius: 10px; }
+[data-theme="tech"] .gallery h4 { font-weight: 700; color: var(--text); }
+[data-theme="tech"] .actline { border-left-color: var(--tc); }
+[data-theme="tech"] .actcard .stores button { color: var(--tb); }
+[data-theme="tech"] .attr { right: 32px; }
+[data-theme="tech"] footer { border-top: 0; font-family: var(--mono); font-size: 10.5px; }
+@media (max-width: 640px) {
+  [data-theme="tech"] .board { margin: 0 16px; padding: 14px 14px; }
+  [data-theme="tech"] .brand h1 { font-size: 26px; }
+  [data-theme="tech"] .logo { width: 46px; height: 46px; font-size: 24px; border-radius: 14px; }
+  [data-theme="tech"] .logo::after { border-radius: 19px; inset: -5px; }
+  [data-theme="tech"] .kicker { letter-spacing: .16em; font-size: 10px; }
+  [data-theme="tech"] .kicker .k-en { display: none; }
+  [data-theme="tech"] .kpis { grid-template-columns: repeat(2, 1fr); }
+  [data-theme="tech"] .kpi:nth-child(3) { border-left: 1px solid rgba(13, 16, 32, .07); padding-left: 10px; }
+  [data-theme="tech"] .kpi:nth-child(n+3) { border-top: 1px solid rgba(13, 16, 32, .07); }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="tech"] .aurora i, [data-theme="tech"] .logo, [data-theme="tech"] .logo::after, [data-theme="tech"] .brand h1, [data-theme="tech"] .live::before { animation: none; }
+}
 </style>
 </head>
 <body>
+<div class="fx" aria-hidden="true"><div class="aurora"><i></i><i></i><i></i></div><div class="veil"></div><div class="gridbg"></div><canvas id="fxnet"></canvas></div>
 <header>
   <div class="brand">
-    <div class="kicker">中彰投・即飲通路店家樣貌調查</div>
-    <h1>台啤餐飲通路戰情</h1>
-    <p id="meta">載入中…</p>
+    <div class="logo" aria-hidden="true">戰</div>
+    <div class="brand-tx">
+      <div class="kicker"><b></b><span class="k-en">TTL FIELD INTEL · </span>中彰投・即飲通路店家樣貌調查</div>
+      <h1>台啤餐飲通路戰情</h1>
+      <p id="meta">載入中…</p>
+    </div>
   </div>
   <div class="controls">
     <label><span class="ctl-label">店家等級</span>
@@ -501,6 +679,7 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
 
 <script>
 const THEMES = [
+  { id: "tech", name: "科技", sw: "linear-gradient(135deg,#00c2ff,#7b2dff 55%,#ff2d95)" },
   { id: "classic", name: "經典台啤", sw: "linear-gradient(135deg,#096c3c 50%,#085d9f 50%)" },
   { id: "gold", name: "金牌啤酒", sw: "linear-gradient(135deg,#0b8e38 50%,#bd3a1c 50%)" },
   { id: "d18", name: "18天生啤酒", sw: "linear-gradient(135deg,#6cbb1f 50%,#0d5a50 50%)" },
@@ -539,17 +718,49 @@ const GRADE_NAME = { A: "A 級", B: "B 級", C: "C 級", "-": "未分級" };
 /* 依「店家等級」篩選後的店家（地圖、統計、清單都用這份） */
 const SG = () => !state.grade ? DATA.stores : DATA.stores.filter(s => state.grade === "-" ? !s.grade : s.grade === state.grade);
 
+
+/* 科技主題背景：粒子網（只在科技主題、分頁看得到時動；減少動態時只畫一張） */
+let FXNET = null;
+function fxNet(on) {
+  const cv = document.getElementById("fxnet");
+  if (!cv) return;
+  if (!on) { if (FXNET) { cancelAnimationFrame(FXNET.raf); FXNET = null; } return; }
+  if (FXNET) return;
+  const ctx = cv.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const st = FXNET = { raf: 0, pts: [] };
+  const size = () => { const r = devicePixelRatio || 1; cv.width = innerWidth * r; cv.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0);
+    const n = Math.round(Math.min(70, innerWidth * innerHeight / 22000));
+    st.pts = Array.from({ length: n }, () => ({ x: Math.random() * innerWidth, y: Math.random() * innerHeight, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25 })); };
+  size(); addEventListener("resize", () => { if (FXNET === st) size(); });
+  const draw = () => {
+    if (FXNET !== st) return;
+    if (!document.hidden) {
+      const W = innerWidth, H = innerHeight, c = css("--tb") || "#7b2dff";
+      ctx.clearRect(0, 0, W, H); ctx.fillStyle = c; ctx.strokeStyle = c;
+      for (const p of st.pts) { p.x += p.vx; p.y += p.vy; if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1; }
+      for (let i = 0; i < st.pts.length; i++) {
+        const a = st.pts[i]; ctx.globalAlpha = .45; ctx.beginPath(); ctx.arc(a.x, a.y, 1.6, 0, 7); ctx.fill();
+        for (let j = i + 1; j < st.pts.length; j++) { const b = st.pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 150) { ctx.globalAlpha = (1 - d / 150) * .22; ctx.lineWidth = .8; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); } }
+      }
+      ctx.globalAlpha = 1;
+    }
+    if (!still) st.raf = requestAnimationFrame(draw);
+  };
+  draw();
+}
 /* ---------- 主題 ---------- */
 function applyTheme(id) {
   document.documentElement.dataset.theme = id;
   store.set("warroom-theme", id);
+  fxNet(id === "tech");
   document.querySelectorAll("#themes button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
   if (DATA) { buildScene(); renderPanel(); }
 }
 document.getElementById("themes").innerHTML = THEMES.map(t =>
   `<button data-id="${t.id}" title="${t.name}"><span class="swatch" style="background:${t.sw}"></span><span class="t">${t.name}</span></button>`).join("");
 document.getElementById("themes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyTheme(b.dataset.id); });
-applyTheme(store.get("warroom-theme") || "classic");
+applyTheme(THEMES.some(t => t.id === store.get("warroom-theme")) ? store.get("warroom-theme") : "tech");
 
 /* ---------- 資料載入 ---------- */
 Promise.all([
