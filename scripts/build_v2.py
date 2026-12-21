@@ -104,6 +104,32 @@ def act_key(text):
     return re.sub(r"[\s,，、.。!！~～:：;；/／()\[\]「」-]+", "", t)
 
 
+def load_act_fix():
+    """data/act_fix.json：活動文字更正規則 [{"from": 正規式, "to": 取代文字, "note": 說明}]（業務打錯品牌時用）"""
+    f = DATA / "act_fix.json"
+    if not f.exists():
+        return []
+    return [(re.compile(x["from"]), x["to"]) for x in json.loads(f.read_text("utf-8")) if x.get("from")]
+
+
+def fix_acts(stores, fixes):
+    """套用更正規則；原文留在 orig，規則拿掉後下次更新會還原"""
+    n = 0
+    for s in stores:
+        for a in s.get("acts", []):
+            src = a.get("orig", a["text"])
+            txt = src
+            for rx, to in fixes:
+                txt = rx.sub(to, txt)
+            if txt != src:
+                a["orig"] = src
+                n += 1
+            else:
+                a.pop("orig", None)
+            a.update(text=txt, brands=act_brands(txt), key=act_key(txt))
+    return n
+
+
 class Sheet:
     """兩列表頭（上：題目／下：子題）→ 依名稱找欄"""
 
@@ -352,6 +378,9 @@ def main(xlsx_path):
     for p in used:
         ensure_thumbs(p)
 
+    nfix = fix_acts(stores, load_act_fix())
+    if nfix:
+        print(f"活動文字更正 {nfix} 筆（data/act_fix.json）")
     used_products = {p for s in stores for p in list(s["facings"]) + list(s["prices"])}
     visits = sorted(s["visit"] for s in stores if s.get("visit"))
     out = {
@@ -371,4 +400,10 @@ def main(xlsx_path):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
+    if sys.argv[1] == "--fix-acts":   # 只重套活動更正規則（不需要 Excel）
+        f = DATA / "stores.json"
+        d = json.loads(f.read_text("utf-8"))
+        print("活動文字更正", fix_acts(d["stores"], load_act_fix()), "筆")
+        f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        sys.exit(0)
     main([a for a in sys.argv[1:] if not a.startswith("--")][0])
