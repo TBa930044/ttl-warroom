@@ -6,12 +6,12 @@
 <title>台啤餐飲通路戰情</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
 <style>
 /* ===== 主題（顏色取自產品罐身與海報）=====
-   版面原則：平面、細線分隔、字級與數字排版建立層次；不用玻璃霧面、光暈、漸層按鈕。
+   版面原則：顏色只用各主題變數；卡片圓角＋柔和陰影＋細角框、膠囊按鈕、淡格線背景，動畫克制（2026-12-21 精緻化，樣式集中在檔尾）。
    地圖：區塊（佔有率）用同色系深淺；店家圓點用實色＋底色描邊；道路低調細線。 */
 :root, [data-theme="classic"] {
   --bg: #0c1823; --panel: #111f2c; --panel-solid: #111f2c; --line: rgba(205, 222, 240, .13); --rule: rgba(232, 240, 248, .82);
@@ -394,14 +394,149 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
   .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
   .mgrid { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* =====================================================================
+   精緻化（四個主題共用；顏色全部取自各主題變數，不另加配色）
+   卡片層次＋圓角陰影、HUD 角框、膠囊按鈕、滑過回饋、進場與數字動畫
+   ===================================================================== */
+:root { --logo-fg: #ffffff; --r-card: 16px; --r-tile: 11px;
+  --elev: 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent) inset, 0 18px 40px -28px var(--shadow), 0 2px 6px -4px var(--shadow); }
+:root, [data-theme="classic"] { --logo-bg: linear-gradient(135deg, #1a9b57, #3f8fd0); }
+[data-theme="gold"] { --logo-bg: linear-gradient(135deg, #12a346, #0a6f2c); }
+[data-theme="d18"] { --logo-bg: linear-gradient(135deg, #7cc62a, #f2c200); --logo-fg: #06231f; }
+[data-theme="one"] { --logo-bg: linear-gradient(135deg, #f7c600, #e09e00); --logo-fg: #3a2410; }
+body { background:
+  radial-gradient(900px 520px at 0% -10%, color-mix(in srgb, var(--accent-2) 11%, transparent), transparent 70%),
+  radial-gradient(820px 520px at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+  var(--bg) fixed; background-attachment: fixed; }
+.bgfx { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px; -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 75%); }
+
+/* 報頭 */
+header { border-bottom: 0; padding: 20px 0 16px; align-items: center; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.logo { position: relative; flex-shrink: 0; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center;
+  font: 900 27px/1 "Noto Serif TC", serif; color: var(--logo-fg);
+  background: var(--logo-bg); box-shadow: 0 12px 28px -12px var(--shadow), 0 10px 24px -14px var(--accent-2), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.logo::after { content: ""; position: absolute; inset: -5px; border-radius: 20px; border: 1.5px dashed var(--accent); opacity: .4; animation: rf-spin 16s linear infinite; }
+@keyframes rf-spin { to { transform: rotate(360deg); } }
+.kicker { letter-spacing: .24em; font-weight: 700; }
+.kicker b { display: inline-block; width: 22px; height: 2px; vertical-align: middle; margin-right: 9px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.brand h1 { font-size: 30px; margin: 4px 0 5px;
+  background: linear-gradient(100deg, var(--text) 30%, var(--accent) 48%, var(--text) 66%); background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: rf-shine 9s linear infinite; }
+@keyframes rf-shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.live::before { animation: rf-ping 1.8s infinite; }
+@keyframes rf-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ttl) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+select.region { border-radius: 10px; box-shadow: var(--elev); transition: border-color .15s; }
+.themes { border-radius: 999px; padding: 3px; background: var(--panel-solid); box-shadow: var(--elev); }
+.themes button { border-radius: 999px; padding: 4px 10px; }
+.swatch { border-radius: 50%; }
+
+/* 卡片：價格看板、地圖、右側各段、視窗 */
+.board, .card, .side .section, .mbox { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--elev); }
+.board { position: relative; margin: 0 24px; padding: 16px 20px 16px; }
+.side { gap: 16px; }
+.side .section { position: relative; border-top: 1px solid var(--line); padding: 15px 18px 14px; }
+.board::before, .map-card::before, .side .section::before, .mbox::before,
+.board::after, .map-card::after, .side .section::after, .mbox::after {
+  content: ""; position: absolute; width: 12px; height: 12px; border-color: var(--accent); opacity: .45; pointer-events: none; z-index: 5;
+  transition: opacity .25s, width .25s, height .25s; }
+.board::before, .map-card::before, .side .section::before, .mbox::before { top: 9px; left: 9px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 3px; }
+.board::after, .map-card::after, .side .section::after, .mbox::after { bottom: 9px; right: 9px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 3px; }
+.board:hover::before, .board:hover::after, .side .section:hover::before, .side .section:hover::after, .map-card:hover::before, .map-card:hover::after { opacity: .9; width: 18px; height: 18px; }
+.section h3 > span:first-child::before, .board-head h3::before { content: ""; display: inline-block; width: 3px; height: 13px; border-radius: 2px; margin-right: 8px; vertical-align: -1px;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
+.section h3 small.key { white-space: nowrap; }
+.board, .map-card, .side .section { animation: rf-rise .55s cubic-bezier(.2, .8, .2, 1) both; }
+.map-card { animation-delay: .05s; }
+.side .section:nth-child(1) { animation-delay: .08s; } .side .section:nth-child(2) { animation-delay: .13s; }
+.side .section:nth-child(3) { animation-delay: .18s; } .side .section:nth-child(4) { animation-delay: .23s; }
+@keyframes rf-rise { from { opacity: 0; transform: translateY(14px); } }
+.map-card { position: sticky; }
+.zoom-btns, .legend { border-radius: 12px; box-shadow: var(--elev); }
+.zoom-btns { overflow: hidden; }
+.back-btn, .mback { border-radius: 999px; transition: border-color .15s, color .15s; }
+.back-btn:hover, .mback:hover { border-color: var(--accent); color: var(--accent); }
+.attr { right: 28px; }
+
+/* 價格看板：小方塊＋滑過浮起 */
+.bgrp h4 { letter-spacing: .12em; }
+.bcell { margin: 6px 7px 0 0; padding: 6px 12px 5px; border-radius: var(--r-tile); border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--text) 2.5%, transparent); transition: border-color .18s, box-shadow .18s, transform .18s; }
+.bcell:hover { border-color: color-mix(in srgb, var(--accent) 70%, transparent); transform: translateY(-1px); box-shadow: 0 10px 22px -16px var(--accent); }
+.bcell .p { font-weight: 700; }
+
+/* 分頁、排序：膠囊 */
+.board-head .tabs, .list-tools { gap: 6px; border-bottom: 0; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; margin: 0; transition: border-color .15s, color .15s; }
+.chip:hover { border-color: var(--muted); }
+.chip.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.list-tools { margin-bottom: 8px; }
+
+/* 左側競品活動 */
+.acts .ttl { border-top: 0; font-weight: 700; letter-spacing: .2em; }
+.actbtn .ic { border-radius: 16px; box-shadow: var(--elev); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.actbtn:hover .ic { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 16px 28px -16px var(--accent); }
+.actbtn:hover .lb { color: var(--accent); }
+.actbtn .badge { box-shadow: 0 0 0 2px var(--bg), 0 6px 14px -4px var(--badge); animation: rf-pop .5s .4s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes rf-pop { from { transform: scale(0); } }
+
+/* KPI 小方塊 */
+.kpis { border: 0; gap: 8px; }
+.kpi, .kpi + .kpi { border: 1px solid var(--line); border-radius: var(--r-tile); background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+.kpi:first-child { padding-left: 10px; }
+.mgrid { border: 0; gap: 8px; }
+.mgrid .kpi:first-child { padding-left: 10px; }
+
+/* 長條、清單、圓餅 */
+.hbar .track, .pres .track, .cobar, .mini, .split { border-radius: 999px; overflow: hidden; }
+.pres .fill { border-radius: 999px; }
+.hbar .t, .split .t { background: linear-gradient(90deg, var(--ttl), color-mix(in srgb, var(--ttl) 70%, #ffffff)); }
+.hbar { border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+.lgd i { border-radius: 50%; }
+.lgd:hover, .srow:hover { border-radius: 8px; }
+.srow .th { border-radius: 8px; }
+.grade { border-radius: 4px; }
+#donut path { transition: opacity .15s, transform .2s; transform-origin: 0 0; }
+#donut path:hover { transform: scale(1.04); opacity: 1; }
+
+/* 提示框、視窗、照片 */
+#tip { border-radius: 14px; box-shadow: 0 24px 48px -22px var(--shadow), 0 2px 8px -4px var(--shadow); }
+#modal { backdrop-filter: blur(5px); }
+.mbox { padding: 26px 28px; animation: rf-rise .35s cubic-bezier(.2, .8, .2, 1) both; }
+.mclose { border-radius: 10px; }
+.mclose:hover { border-color: var(--accent); color: var(--accent); }
+.tag { border-radius: 7px; }
+.gallery img, .actcard .imgs img { border-radius: 9px; }
+footer { border-top: 0; }
+
+@media (max-width: 640px) {
+  .board { margin: 0 16px; padding: 14px 14px; }
+  .map-head { left: 22px; top: 16px; }
+  .logo { width: 42px; height: 42px; font-size: 22px; border-radius: 12px; }
+  .logo::after { inset: -4px; border-radius: 16px; }
+  .brand h1 { font-size: 23px; }
+  .kicker { letter-spacing: .12em; }
+  .kpi:nth-child(3) { padding-left: 10px; border-left: 1px solid var(--line); }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo::after, .brand h1, .live::before, .board, .map-card, .side .section, .mbox, .actbtn .badge { animation: none; }
+}
 </style>
 </head>
 <body>
+<div class="bgfx" aria-hidden="true"></div>
 <header>
   <div class="brand">
-    <div class="kicker">中彰投・即飲通路店家樣貌調查</div>
-    <h1>台啤餐飲通路戰情</h1>
-    <p id="meta">載入中…</p>
+    <div class="logo" aria-hidden="true">戰</div>
+    <div class="brand-tx">
+      <div class="kicker"><b></b>中彰投・即飲通路店家樣貌調查</div>
+      <h1>台啤餐飲通路戰情</h1>
+      <p id="meta">載入中…</p>
+    </div>
   </div>
   <div class="controls">
     <label><span class="ctl-label">店家等級</span>
@@ -1207,8 +1342,18 @@ lb.addEventListener("click", () => lb.classList.remove("show"));
 document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classList.contains("show") ? lb.classList.remove("show") : modal.classList.remove("show"); } });
 
 /* ---------- 右側面板 ---------- */
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
 function tweenText(id, val, fmt) {
-  document.getElementById(id).textContent = val == null || isNaN(val) ? "–" : fmt(val);
+  const el = document.getElementById(id);
+  if (val == null || isNaN(val)) { el.textContent = "–"; el.dataset.v = ""; return; }
+  const from = el.dataset.v === undefined || el.dataset.v === "" ? 0 : +el.dataset.v;
+  el.dataset.v = val;
+  if (STILL || from === val) { el.textContent = fmt(val); return; }
+  const t0 = performance.now(), D = 650, ease = d3.easeCubicOut;
+  const step = now => { if (+el.dataset.v !== val) return;
+    const k = Math.min(1, (now - t0) / D), v = from + (val - from) * ease(k);
+    el.textContent = fmt(Number.isInteger(val) && k < 1 ? Math.round(v) : (k < 1 ? v : val)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
 }
 function scopeLabel() {
   const c = state.drill || (state.region !== "all" ? state.region : null);
@@ -1280,6 +1425,7 @@ function renderShare(st) {
   const pie = d3.pie().sort(null).value(d => d.v).padAngle(items.length > 1 ? 0.012 : 0)(items);
   const arc = d3.arc().innerRadius(54).outerRadius(82);
   svgEl.selectAll("path").data(pie).join("path").attr("d", arc).attr("fill", d => d.data.col)
+    .call(p => { if (!STILL) p.transition().duration(700).ease(d3.easeCubicOut).attrTween("d", d => { const i = d3.interpolate(d.startAngle, d.endAngle); return t => arc({ ...d, endAngle: i(t) }); }); })
     .style("cursor", state.co ? "default" : "pointer")
     .on("click", (e, d) => { if (!state.co) { state.co = d.data.key; renderPanel(); } })
     .append("title").text(d => `${d.data.key}：${d.data.v} 排（${fmtP(d.data.v / A.tot)}）`);
