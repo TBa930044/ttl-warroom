@@ -23,6 +23,7 @@
   --halo: #0c1823; --ctx-stroke: rgba(255, 255, 255, .07); --town-edge: rgba(225, 238, 250, .7); --pin-halo: rgba(0, 6, 16, .6);
   --road-hwy: rgba(255, 240, 210, .62); --road-major: rgba(230, 242, 255, .4); --road-minor: rgba(230, 242, 255, .2); --road-case: rgba(0, 8, 20, .3); --rail: rgba(230, 242, 255, .5);
   --glass: #111f2c; --shadow: rgba(0, 0, 0, .45);
+  --co-nl: #e2564a; --co-hk: #5b93d8; --co-kr: #e3a73a; --co-ot: #8f9aa6; --badge: #e5352b;
 }
 /* 金牌啤酒：銀色罐身 ＋ 綠色主帶 #0b8e38 ＋ 紅色「金牌」#bd3a1c */
 [data-theme="gold"] {
@@ -35,6 +36,7 @@
   --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .09); --town-edge: rgba(25, 65, 45, .5); --pin-halo: rgba(10, 40, 25, .35);
   --road-hwy: rgba(60, 72, 66, .6); --road-major: rgba(60, 72, 66, .42); --road-minor: rgba(60, 72, 66, .22); --road-case: rgba(255, 255, 255, .7); --rail: rgba(40, 52, 46, .55);
   --glass: #ffffff; --shadow: rgba(24, 56, 38, .16);
+  --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #b67a0e; --co-ot: #7b8590;
 }
 /* 18天生啤酒（海報）：深海藍綠 #0d5a50 ＋ 萊姆綠罐身 #6cbb1f ＋ 黃色腰帶 #f2c200 */
 [data-theme="d18"] {
@@ -59,6 +61,7 @@
   --halo: #fffdf6; --ctx-stroke: rgba(90, 55, 20, .11); --town-edge: rgba(107, 46, 18, .45); --pin-halo: rgba(60, 30, 5, .35);
   --road-hwy: rgba(95, 58, 25, .6); --road-major: rgba(95, 58, 25, .4); --road-minor: rgba(95, 58, 25, .2); --road-case: rgba(255, 252, 240, .7); --rail: rgba(95, 58, 25, .55);
   --glass: #fffdf6; --shadow: rgba(110, 70, 10, .16);
+  --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #a86c06; --co-ot: #7b8590;
 }
 
 * { box-sizing: border-box; }
@@ -107,9 +110,9 @@ select.region:hover, select.region:focus { border-color: var(--muted); outline: 
 .swatch { width: 12px; height: 12px; border-radius: 2px; }
 
 /* ===== 版面 ===== */
-main { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 28px; padding: 18px 24px 24px; }
+main { display: grid; grid-template-columns: 84px minmax(0, 1fr) 400px; gap: 24px; padding: 18px 24px 24px; }
 .card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
-.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 130px); min-height: 560px; overflow: hidden; }
+.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 40px); min-height: 560px; max-height: 900px; overflow: hidden; }
 #map { position: absolute; inset: 0; }
 #map svg { width: 100%; height: 100%; display: block; touch-action: pan-y; }
 #labels { position: absolute; inset: 0; pointer-events: none; }
@@ -263,12 +266,107 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
 .mk circle.head { transition: transform .15s; transform-box: fill-box; transform-origin: center; }
 .mk:hover circle.head { transform: scale(1.3); }
 
+
+/* ===== 即時價格看板（頂端） ===== */
+.board { margin: 0 24px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+.board-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 8px; }
+.board-head h3 { margin: 0; font-family: "Noto Serif TC", serif; font-size: 16px; font-weight: 900; letter-spacing: .06em; }
+.board-head .tabs { display: flex; gap: 14px; }
+.board-head .tabs .chip:disabled { opacity: .35; cursor: default; }
+.board-head .note { margin-left: auto; font-size: 11px; color: var(--muted); }
+.chip .cnt { font-family: "IBM Plex Sans", sans-serif; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.board-body { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.bgrp h4 { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; padding-bottom: 3px; border-bottom: 2px solid var(--c); color: var(--text); }
+.bgrp .cells { display: flex; flex-wrap: wrap; }
+.bcell { padding: 5px 14px 3px 0; min-width: 70px; cursor: default; }
+.bcell .n { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.bcell .p { font-family: "IBM Plex Sans", sans-serif; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; line-height: 1.15; }
+.bcell .p small { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 1px; }
+.bcell .m { font-size: 10px; color: var(--muted); font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif; }
+.bcell:hover .p { color: var(--accent); }
+.board-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
+
+/* ===== 左側：競品活動 ===== */
+.acts { position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 16px; }
+.acts .ttl { font-size: 11px; color: var(--muted); letter-spacing: .1em; text-align: center; border-top: 2px solid var(--rule); padding-top: 8px; }
+.actbtn { position: relative; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; color: var(--text); }
+.actbtn .ic { width: 56px; height: 56px; border: 1px solid var(--line); border-radius: 14px; display: grid; place-items: center; background: var(--panel-solid); transition: border-color .15s; }
+.actbtn:hover .ic { border-color: var(--muted); }
+.actbtn .ic svg { width: 26px; height: 26px; }
+.actbtn .lb { font-size: 12px; }
+.actbtn .badge { position: absolute; top: -6px; left: calc(50% + 16px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--badge); color: #fff;
+  font: 700 12px/20px "IBM Plex Sans", sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.actbtn.none .ic { opacity: .55; }
+.actbtn.none .lb { color: var(--muted); }
+
+/* ===== 右側：品牌佔有率圓餅 ===== */
+.share-wrap { display: grid; grid-template-columns: 168px 1fr; gap: 16px; align-items: center; }
+#donut { width: 168px; height: 168px; display: block; }
+#donut path { cursor: pointer; transition: opacity .15s; }
+#donut path:hover { opacity: .82; }
+.donut-c { font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif; text-anchor: middle; }
+.lgd { display: grid; grid-template-columns: 10px 1fr auto 52px; gap: 4px 8px; align-items: center; font-size: 13px; padding: 4px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.lgd:last-child { border-bottom: 0; }
+.lgd:hover { background: var(--hover); }
+.lgd i { width: 10px; height: 10px; border-radius: 2px; }
+.lgd .n { font-size: 11px; color: var(--muted); font-family: "IBM Plex Sans", sans-serif; text-align: right; }
+.lgd .v { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; text-align: right; }
+.lgd.prod { grid-template-columns: 10px 1fr 54px 60px 60px; cursor: default; }
+.share-wrap.prod { grid-template-columns: 1fr; justify-items: center; gap: 10px; }
+.share-wrap.prod #coLegend { width: 100%; }
+.lgd.prod .v2 { font-family: "IBM Plex Sans", sans-serif; text-align: right; color: var(--muted); font-size: 12px; }
+.lgd.head { cursor: default; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.lgd.head:hover { background: none; }
+.co-back { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; margin-bottom: 8px; }
+.cobar { display: flex; height: 8px; background: var(--track); margin: 4px 0 2px; }
+.cobar i { display: block; height: 100%; }
+.cotext { font-size: 11px; color: var(--muted); }
+.cotext b { font-weight: 600; }
+
+/* ===== 店家詳細：品項排面、商化物、活動 ===== */
+.items .row { margin-bottom: 6px; }
+.items .lab { font-weight: 700; margin-right: 4px; }
+.tag b { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; margin-left: 4px; }
+.tag .sh { font-family: "IBM Plex Sans", sans-serif; color: var(--muted); margin-left: 3px; }
+.tag .pr { font-family: "IBM Plex Sans", sans-serif; color: var(--muted); margin-left: 5px; padding-left: 5px; border-left: 1px solid var(--line); }
+.tag.dim { opacity: .6; }
+.tag .cod, .cod { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.merch { color: var(--text); }
+.actline { border-left: 2px solid var(--badge); padding-left: 8px; margin: 4px 0; }
+
+/* ===== 競品活動視窗 ===== */
+.mbox .msub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+.actcard { border-top: 1px solid var(--line); padding: 12px 0; display: grid; grid-template-columns: 116px 1fr; gap: 6px 14px; font-size: 14px; }
+.actcard .k { color: var(--muted); font-size: 12px; padding-top: 2px; }
+.actcard .v.big { font-weight: 700; font-size: 16px; }
+.actcard .stores button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+.actcard .stores button:hover { text-decoration: underline; }
+.actcard .imgs { display: flex; flex-wrap: wrap; gap: 6px; }
+.actcard .imgs img { width: 140px; aspect-ratio: 4/3; object-fit: cover; border-radius: 2px; cursor: zoom-in; background: var(--track); }
+.mback { border: 1px solid var(--line); background: transparent; border-radius: 4px; padding: 3px 10px; cursor: pointer; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.mback:hover { color: var(--text); }
+
 @media (max-width: 1100px) {
   main { grid-template-columns: 1fr; }
+  .acts { position: static; flex-direction: row; flex-wrap: wrap; gap: 12px 26px; justify-content: flex-start; align-items: flex-end; }
+  .acts .ttl { width: 100%; text-align: left; }
   .map-card { position: relative; top: 0; height: 68vh; min-height: 480px; }
 }
 @media (max-width: 640px) {
   header { margin: 0 16px; padding-top: 14px; }
+  .board { margin: 0 16px; }
+  .board-head .note { margin-left: 0; width: 100%; }
+  .board-body { flex-direction: column; gap: 10px; }
+  .bgrp .cells { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bgrp .cells::-webkit-scrollbar { display: none; }
+  .bcell { min-width: 64px; padding-right: 10px; flex: none; }
+  .bcell .p { font-size: 19px; }
+  .acts { gap: 10px 12px; justify-content: space-between; }
+  .actbtn .ic { width: 50px; height: 50px; }
+  .share-wrap { grid-template-columns: 140px 1fr; gap: 12px; }
+  #donut { width: 140px; height: 140px; }
+  .actcard { grid-template-columns: 1fr; gap: 2px; }
+  .actcard .k { padding-top: 6px; }
   .brand h1 { font-size: 22px; }
   #mapHint, .zoomhint { display: none; }
   .map-head { left: 12px; top: 10px; }
@@ -300,7 +398,7 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
 <body>
 <header>
   <div class="brand">
-    <div class="kicker">中彰投・餐飲通路冰箱排面調查</div>
+    <div class="kicker">中彰投・即飲通路店家樣貌調查</div>
     <h1>台啤餐飲通路戰情</h1>
     <p id="meta">載入中…</p>
   </div>
@@ -329,7 +427,18 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
   </div>
 </header>
 
+<section class="board" aria-label="即時價格看板">
+  <div class="board-head">
+    <h3>即時價格看板</h3>
+    <div class="tabs" id="boardTabs"></div>
+    <span class="note" id="boardNote"></span>
+  </div>
+  <div class="board-body" id="board"></div>
+</section>
+
 <main>
+  <aside class="acts" id="acts" aria-label="競品活動"></aside>
+
   <section class="card map-card">
     <div id="map"><div class="loading">地圖載入中…</div></div>
     <div id="labels"></div>
@@ -348,11 +457,10 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
   <aside class="side">
     <section class="section">
       <h3><span id="scopeName">中彰投・冰箱排面佔有率</span><small id="scopeCount"></small></h3>
-      <div class="hero">
-        <div class="big" id="ttlPct">–</div>
-        <div class="cap">台啤冰箱排面佔有率（台啤 ÷ 台啤＋競品）</div>
-        <div class="split" aria-hidden="true"><i class="t" id="splitT" style="width:0"></i><b class="mid" title="50%"></b></div>
-        <div class="split-lab"><span><b style="color:var(--ttl)">台啤</b> <span id="ttlN"></span></span><span><span id="compN"></span> <b style="color:var(--comp)">競品</b> <span id="compShare"></span></span></div>
+      <div id="coBack"></div>
+      <div class="share-wrap">
+        <svg id="donut" viewBox="-84 -84 168 168" role="img" aria-label="各品牌冰箱排面佔有率"></svg>
+        <div id="coLegend"></div>
       </div>
       <div class="kpis">
         <div class="kpi"><div class="k">拜訪店家</div><div class="v" id="kStores">–</div></div>
@@ -361,21 +469,16 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
         <div class="kpi"><div class="k">台啤過半店</div><div class="v" id="kWin">–</div></div>
       </div>
       <div class="warnbox" id="missNote"></div>
-      <div class="def">依各店「啤酒總排面數」加總計算；競品排面未填的問卷不列入。直線為 50%。</div>
+      <div class="def">依各店各品項「排面數」加總計算；點選圓餅或品牌，看該品牌各品項的排面分布。</div>
     </section>
 
     <section class="section">
-      <h3><span id="breakTitle">各區佔有率</span><small class="key"><i style="background:var(--ttl)"></i>台啤<i style="background:var(--comp)"></i>競品</small></h3>
+      <h3><span id="breakTitle">各區台啤佔有率</span><small class="key"><i style="background:var(--ttl)"></i>台啤<i style="background:var(--comp)"></i>競品</small></h3>
       <div id="breakdown"></div>
     </section>
 
     <section class="section">
-      <h3><span>店家型態佔有率</span></h3>
-      <div id="byType"></div>
-    </section>
-
-    <section class="section">
-      <h3><span>競品鋪貨率</span><small>有陳列該品牌的店家比例</small></h3>
+      <h3><span>競品鋪貨率</span><small>冰箱有陳列該品項的店家比例</small></h3>
       <div id="presence"></div>
     </section>
 
@@ -410,7 +513,18 @@ let FOCAL = 2000;
 // 縮圖：photos/s/（列表小頭像）、photos/t/（預覽與照片格子）；點開放大才載原圖。縮圖不存在時改載原圖
 const TH = (p, k = "t") => p.replace("photos/", `photos/${k}/`);
 const thImg = (p, k, attrs = "") => `<img src="${TH(p, k)}" data-full="${p}" onerror="this.onerror=null;this.src=this.dataset.full" loading="lazy" ${attrs}>`;
-const PHOTO_LABEL = { display: "陳列排面", promo: "廣宣佈置", store: "店況照", activity: "活動辦理" };
+const PHOTO_LABEL = { display: "陳列排面", promo: "廣宣佈置", store: "店況照", activity: "TTL 活動辦理紀錄", compact: "競品活動照片", compmerch: "競品其他商化物" };
+/* 品牌（公司）與顏色；品項 → 公司對照來自資料檔 products */
+const CO_VAR = { "台啤": "--ttl", "南聯": "--co-nl", "海尼根": "--co-hk", "麒麟": "--co-kr", "其他": "--co-ot" };
+const coColor = c => css(CO_VAR[c] || "--co-ot");
+let PROD = {};
+/* 競品活動四類（圖示：價格標籤、禮物、骰子、擴音器） */
+const ACTS = [
+  { t: "price", name: "價格促銷", svg: '<path d="M3 12.5V4.6c0-.9.7-1.6 1.6-1.6h7.9L21 11.5 12.5 20z"/><circle cx="7.6" cy="7.6" r="1.4"/><path d="M10.5 15.5l5-5"/>' },
+  { t: "gift", name: "贈品促銷", svg: '<rect x="3.5" y="9" width="17" height="11.5" rx="1"/><path d="M2.5 9h19v-3h-19zM12 6v14.5"/><path d="M12 6c-1.5-3.5-5.5-3.5-5.5-1S10 6 12 6c2 0 5.5 1.5 5.5-1s-4-2.5-5.5 1z"/>' },
+  { t: "game", name: "遊戲促銷", svg: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="8.3" cy="8.3" r="1.2" fill="currentColor"/><circle cx="15.7" cy="15.7" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.7" cy="8.3" r="1.2" fill="currentColor"/><circle cx="8.3" cy="15.7" r="1.2" fill="currentColor"/>' },
+  { t: "other", name: "其他活動", svg: '<path d="M3.5 10v4h3l7 4.5v-13L6.5 10z"/><path d="M17 9a4 4 0 010 6M19.5 6.5a7.5 7.5 0 010 11"/>' },
+];
 
 const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
                 set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -420,7 +534,7 @@ const fmtP = v => isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
 let DATA, TOWNS, COUNTY_FEATS, ALL_COUNTY_FEATS;
-const state = { region: "all", drill: null, office: null, town: null, sort: "low", grade: "" };
+const state = { region: "all", drill: null, office: null, town: null, sort: "low", grade: "", co: null, boardCounty: null };
 const GRADE_NAME = { A: "A 級", B: "B 級", C: "C 級", "-": "未分級" };
 /* 依「店家等級」篩選後的店家（地圖、統計、清單都用這份） */
 const SG = () => !state.grade ? DATA.stores : DATA.stores.filter(s => state.grade === "-" ? !s.grade : s.grade === state.grade);
@@ -452,9 +566,9 @@ Promise.all([
   placeStores();
   const r = DATA.range || [];
   document.getElementById("meta").innerHTML =
-    `資料更新 <span class="num">${DATA.updated}</span><span class="sm-hide"><span class="sep">·</span>拜訪 <span class="num">${(r[0] || "–").slice(5).replace("-", "/")}–${(r[1] || "–").slice(5).replace("-", "/")}</span></span><span class="sep">·</span><span class="live" title="08:15–20:15 每 2 小時，另 21:00 一次">每 2 小時自動更新</span>`;
+    `資料更新 <span class="num">${DATA.updated}</span><span class="sm-hide"><span class="sep">·</span>拜訪 <span class="num">${(r[0] || "–").slice(5).replace("-", "/")}–${(r[1] || "–").slice(5).replace("-", "/")}</span></span><span class="sep">·</span><span class="live" title="每天 12:15、14:15、16:15、18:15、20:15、21:00">每日 12:15–21:00 定時更新</span>`;
   document.getElementById("foot").textContent =
-    `資料來源：業務王問卷（${DATA.source}）；每家店以最新一次問卷的數據呈現，照片並列最新與前一次拜訪。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
+    `資料來源：業務王「即飲通路」店家樣貌問卷；每家店以最新一次問卷的數據呈現（排面、價格、商化物、競品活動），照片並列最新與前一次拜訪。價格看板＝各品項回報價格中最多店家的價格（眾數）。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();
   window.addEventListener("resize", () => { buildScene(); });
 }).catch(err => {
@@ -463,10 +577,18 @@ Promise.all([
 
 /* 無經緯度（只對到行政區）→ 該行政區中心附近的固定位置 */
 function placeStores() {
+  PROD = Object.fromEntries((DATA.products || []).map(p => [p.name, p]));
+  DATA.companies = DATA.companies || ["台啤", "南聯", "海尼根", "麒麟", "其他"];
+  DATA.stores.forEach(s => {
+    s.facings = s.facings || {}; s.prices = s.prices || {}; s.acts = s.acts || []; s.photos = s.photos || {};
+    s.ttlFacings = 0; s.compFacings = 0;
+    for (const [p, n] of Object.entries(s.facings)) PROD[p]?.ttl ? (s.ttlFacings += n) : (s.compFacings += n);
+    s.ttlGold = (s.gold || [])[0] || 0; s.compGold = (s.gold || [])[1];
+  });
   const byTown = {};
   TOWNS.forEach(f => byTown[f.properties.COUNTYNAME + f.properties.TOWNNAME] = f);
   DATA.stores.forEach((s, i) => {
-    s.share = s.compFacings == null ? NaN : pct(s.ttlFacings, s.compFacings);
+    s.share = pct(s.ttlFacings, s.compFacings);   // 台啤 ÷（台啤＋競品）；沒填任何排面 → NaN
     const f = byTown[s.county + s.town];
     if (!s.county && f) s.county = f.properties.COUNTYNAME;
     if (s.lat == null && f) {
@@ -489,12 +611,27 @@ function scope() {
   return SG().filter(s => COUNTIES.includes(s.county) && (!c || s.county === c) && (!state.office || s.office === state.office) && (!state.town || s.town === state.town));
 }
 function agg(list) {
-  const v = list.filter(s => s.compFacings != null), g = list.filter(s => s.compGold != null);
+  const v = list.filter(s => !isNaN(s.share)), g = list.filter(s => s.compGold != null);
   const t = d3.sum(v, s => s.ttlFacings), c = d3.sum(v, s => s.compFacings);
   return { n: list.length, valid: v.length, missing: list.length - v.length, ttl: t, comp: c, share: pct(t, c),
     gold: pct(d3.sum(g, s => s.ttlGold), d3.sum(g, s => s.compGold)),
     a: list.filter(s => s.grade === "A").length,
     win: v.filter(s => s.share > 0.5).length };
+}
+
+/* 各品牌（公司）與各品項的排面加總 */
+function coAgg(list) {
+  const co = Object.fromEntries(DATA.companies.map(c => [c, 0])), pr = {};
+  list.forEach(s => Object.entries(s.facings).forEach(([p, n]) => { const c = PROD[p]?.co || "其他"; co[c] = (co[c] || 0) + n; pr[p] = (pr[p] || 0) + n; }));
+  return { co, pr, tot: d3.sum(Object.values(co)) };
+}
+/* 品牌堆疊條＋前三名文字（提示框用） */
+function coBar(list) {
+  const A = coAgg(list);
+  if (!A.tot) return `<div class="cotext">未填排面</div>`;
+  const top = DATA.companies.filter(c => A.co[c]).sort((a, b) => A.co[b] - A.co[a]).slice(0, 3);
+  return `<div class="cobar">${DATA.companies.filter(c => A.co[c]).map(c => `<i style="width:${A.co[c] / A.tot * 100}%;background:${coColor(c)}"></i>`).join("")}</div>
+    <div class="cotext">${top.map(c => `<b style="color:${coColor(c)}">${c}</b> ${Math.round(A.co[c] / A.tot * 100)}%`).join("・")}<span style="float:right">${A.tot} 排</span></div>`;
 }
 
 /* ---------- 3D 投影 ---------- */
@@ -902,7 +1039,7 @@ function renderLegend(mode) {
   document.getElementById("legend").innerHTML = `
     <div class="row">區塊顏色＝台啤佔有率</div>
     <div class="row"><span>20%</span><span class="bar" style="background:linear-gradient(90deg,${d3.color(css("--land-top")).darker(.3)},${d3.color(css("--land-top-2")).brighter(.2)})"></span><span>80%</span></div>
-    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="box-shadow:0 0 0 1.5px var(--panel-solid),0 0 0 3px var(--grade);margin:0 3px"></span> A 級店</span><span class="it"><span class="dot" style="border:1px dashed var(--text)"></span> 競品未填</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
+    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="box-shadow:0 0 0 1.5px var(--panel-solid),0 0 0 3px var(--grade);margin:0 3px"></span> A 級店</span><span class="it"><span class="dot" style="border:1px dashed var(--text)"></span> 未填排面</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
     ${state.town ? `<div class="row hide-sm"><span class="it"><span class="road" style="background:var(--road-hwy)"></span>國道</span><span class="it"><span class="road" style="background:var(--road-major)"></span>省道・主要道路</span><span class="it"><span class="road" style="background:repeating-linear-gradient(90deg,var(--rail) 0 5px,transparent 5px 8px)"></span>鐵路</span></div>` : ""}` : ""}`;
 }
 function updateHead() {
@@ -922,7 +1059,7 @@ function updateHead() {
 
 /* ---------- 互動 ---------- */
 function drillTo(county, office = null) {
-  state.drill = county; state.region = county; state.office = office; state.town = null;
+  state.drill = county; state.region = county; state.office = office; state.town = null; state.boardCounty = county;
   document.getElementById("region").value = county;
   syncOffice(); buildScene(true); renderPanel();
 }
@@ -992,8 +1129,8 @@ function showStoreTip(e, s) {
     const ph = (s.photos.display || s.photos.store || s.photos.promo || s.photos.activity || [])[0];
     tip.innerHTML = `<div class="ph" style="${ph ? `background-image:url('${TH(ph)}')` : ""}">${ph ? "" : "無照片"}</div>
       <div class="bd"><div class="tt">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}</div>
-      <div class="meta">${esc(s.type)}・${esc(s.town)}・${esc(s.sales)}・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共 ${s.visits} 次）` : ""}</div>
-      ${s.compFacings == null ? `<div class="share"><span style="color:var(--ttl)">台啤 ${s.ttlFacings} 排</span><span style="color:var(--muted)">競品排面未填</span></div>` : shareBlock({ ttl: s.ttlFacings, comp: s.compFacings, share: s.share }, " 排")}
+      <div class="meta">${esc(s.town)}・${esc(s.sales)}・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共 ${s.visits} 次）` : ""}</div>
+      ${coBar([s])}${s.acts.length ? `<div class="warn">競品活動：${esc(s.acts.map(a => a.text).join("；"))}</div>` : ""}
       ${s.precision === "door" ? "" : `<div class="warn">定位精度：${s.precision === "street" ? "路段" : "行政區（約略位置）"}</div>`}</div>`;
   }
   tip.classList.add("show"); placeTip(e);
@@ -1001,20 +1138,22 @@ function showStoreTip(e, s) {
 function showCountyTip(e, f) {
   const c = f.properties.COUNTYNAME, a = agg(SG().filter(s => s.county === c));
   tipKey = "c" + c;
-  tip.innerHTML = `<div class="bd"><div class="tt">${SHORT[c]}</div><div class="meta">${a.n} 家店・A 級 ${a.a} 家・點擊展開店家地圖</div>${shareBlock(a, " 排")}</div>`;
+  tip.innerHTML = `<div class="bd"><div class="tt">${SHORT[c]}</div><div class="meta">${a.n} 家店・A 級 ${a.a} 家・台啤 ${fmtP(a.share)}・點擊展開店家地圖</div>${coBar(SG().filter(s => s.county === c))}</div>`;
   tip.classList.add("show"); placeTip(e);
 }
 function showTownTip(e, f) {
   const t = f.properties.TOWNNAME, a = agg(SG().filter(s => s.county === state.drill && s.town === t && (!state.office || s.office === state.office)));
   tipKey = "t" + t;
-  tip.innerHTML = `<div class="bd"><div class="tt">${t}</div>${a.n ? `<div class="meta">${a.n} 家店・點擊篩選</div>${shareBlock(a, " 排")}` : `<div class="meta">尚無問卷資料</div>`}</div>`;
+  const tl = SG().filter(s => s.county === state.drill && s.town === t && (!state.office || s.office === state.office));
+  tip.innerHTML = `<div class="bd"><div class="tt">${t}</div>${a.n ? `<div class="meta">${a.n} 家店・台啤 ${fmtP(a.share)}・點擊篩選</div>${coBar(tl)}` : `<div class="meta">尚無問卷資料</div>`}</div>`;
   tip.classList.add("show"); placeTip(e);
 }
 
 /* ---------- 店家詳細 ---------- */
 const modal = document.getElementById("modal"), lb = document.getElementById("lightbox");
-function openStore(s) {
-  hideTip();
+let modalBack = null;   // 從活動清單點進店家時，可返回清單
+function openStore(s, back = null) {
+  hideTip(); modalBack = back;
   // 每類照片：本次（左）｜前次拜訪（右）並排，看排面變化
   const md = d => d ? d.slice(5).replace("-", "/") : "";
   const imgs = (ps, label, d) => `<div class="imgs">${ps.map(p => thImg(p, "t", `alt="${label}" data-cap="${label}・${md(d)}"`)).join("")}</div>`;
@@ -1025,24 +1164,42 @@ function openStore(s) {
     return `<h4>${PHOTO_LABEL[k]}</h4><div class="cmp"><div><div class="dt"><b>${md(s.visit)}</b>本次</div>${now}</div>`
       + `<div class="old"><div class="dt"><b>${md(prev[k].d)}</b>前次</div>${imgs(prev[k].p, PHOTO_LABEL[k], prev[k].d)}</div></div>`;
   }).join("");
-  document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>
+  // 品項標籤：名稱＋排面數＋佔本店排面比例＋售價
+  const tot = s.ttlFacings + s.compFacings;
+  const order = (DATA.products || []).map(p => p.name);
+  const tags = ttl => order.filter(p => PROD[p].ttl === ttl && (s.facings[p] || s.prices[p])).map(p => {
+    const n = s.facings[p] || 0, co = PROD[p].co;
+    return `<span class="tag${ttl ? " ttl" : ""}${n ? "" : " dim"}">${ttl ? "" : `<span class="cod" style="background:${coColor(co)}"></span>`}${esc(p)}${n ? `<b>${n}</b>排<span class="sh">${tot ? Math.round(n / tot * 100) : 0}%</span>` : `<span class="sh">未陳列</span>`}${s.prices[p] ? `<span class="pr">$${s.prices[p]}</span>` : ""}</span>`;
+  }).join("");
+  const actName = Object.fromEntries(ACTS.map(a => [a.t, a.name]));
+  const backBtn = modalBack ? `<button class="mback" id="mback">← 返回${esc(modalBack.label)}</button>` : "";
+  document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>${backBtn}
     <h2>${s.grade ? `<span class="grade ${s.grade}">${s.grade}級</span>` : ""}${esc(s.name)}</h2>
-    <div class="meta">${esc(s.type)}・${esc(s.address)}${s.phone ? "・" + esc(s.phone) : ""}</div>
+    <div class="meta">${esc(s.address)}${s.phone ? "・" + esc(s.phone) : ""}</div>
     <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共拜訪 ${s.visits} 次；數據為最新一次，照片並列本次與前次）` : ""}</div>
     <div class="mgrid">
       <div class="kpi"><div class="k">台啤排面佔有率</div><div class="v" style="color:var(--ttl)">${fmtP(s.share)}</div></div>
-      <div class="kpi"><div class="k">台啤 / 競品排面</div><div class="v">${s.ttlFacings} / ${s.compFacings ?? "未填"}</div></div>
+      <div class="kpi"><div class="k">台啤 / 總排面</div><div class="v">${s.ttlFacings} / ${tot}</div></div>
       <div class="kpi"><div class="k">黃金層 台啤 / 競品</div><div class="v">${s.ttlGold} / ${s.compGold ?? "未填"}</div></div>
-      <div class="kpi"><div class="k">座位數・冰箱(單/雙/三門)</div><div class="v">${s.seats}・${s.fridges.join("/")}</div></div>
+      <div class="kpi"><div class="k">座位數・冰箱(單/雙/三門)</div><div class="v">${s.seats || "–"}・${s.noFridge ? "無對外" : (s.fridges || []).join("/")}</div></div>
     </div>
-    <div class="items"><b>台啤陳列：</b>${s.ttlItems.map(i => `<span class="tag ttl">${esc(i)}</span>`).join("") || "—"}<br>
-    <b>競品陳列：</b>${s.compItems.map(i => `<span class="tag">${esc(i)}</span>`).join("") || "—"}
-    ${s.note ? `<br><b>回報事項：</b>${esc(s.note)}` : ""}</div>
+    <div style="margin-bottom:14px">${coBar([s])}</div>
+    <div class="items">
+      <div class="row"><span class="lab">台啤陳列：</span>${tags(true) || "—"}${s.otherTTL ? `<span class="tag">其他：${esc(s.otherTTL)}</span>` : ""}</div>
+      <div class="row"><span class="lab">競品陳列：</span>${s.noComp ? "無競品" : (tags(false) || "—")}${s.otherComp ? `<span class="tag">其他：${esc(s.otherComp)}</span>` : ""}</div>
+      <div class="row"><span class="lab">TTL 商化物：</span><span class="merch">${esc((s.merch?.ttl || []).join("、")) || "無"}</span></div>
+      <div class="row"><span class="lab">競品商化物：</span><span class="merch">${esc((s.merch?.comp || []).join("、")) || "無"}</span></div>
+      ${s.acts.length ? `<div class="row"><span class="lab">競品活動：</span>${s.acts.map(a => `<div class="actline">${actName[a.t]}｜${esc(a.text)}</div>`).join("")}</div>` : ""}
+      ${s.note ? `<div class="row"><span class="lab">回報事項：</span>${esc(s.note)}</div>` : ""}
+    </div>
     <div class="gallery">${gal || '<p class="meta">此筆問卷沒有照片</p>'}</div>`;
   modal.classList.add("show");
 }
 modal.addEventListener("click", e => {
-  if (e.target === modal || e.target.closest(".mclose")) modal.classList.remove("show");
+  if (e.target === modal || e.target.closest(".mclose")) { modal.classList.remove("show"); return; }
+  if (e.target.closest("#mback") && modalBack) { modalBack.fn(); return; }
+  const sb = e.target.closest("[data-store]");
+  if (sb) { const st = DATA.stores.find(x => x.id === sb.dataset.store); if (st) openStore(st, { label: sb.dataset.back, fn: () => openActs(sb.dataset.t) }); return; }
   if (e.target.tagName === "IMG") { lb.querySelector("img").src = e.target.dataset.full || e.target.src; lb.querySelector(".cap").textContent = e.target.dataset.cap || ""; lb.classList.add("show"); }
 });
 lb.addEventListener("click", () => lb.classList.remove("show"));
@@ -1052,66 +1209,179 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classLi
 function tweenText(id, val, fmt) {
   document.getElementById(id).textContent = val == null || isNaN(val) ? "–" : fmt(val);
 }
+function scopeLabel() {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  return (c ? SHORT[c] : "中彰投") + (state.office ? "・" + state.office : "") + (state.town ? "・" + state.town : "") + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "");
+}
 function renderPanel() {
   const st = scope(), a = agg(st);
   const c = state.drill || (state.region !== "all" ? state.region : null);
-  document.getElementById("scopeName").textContent = (c ? SHORT[c] : "中彰投") + (state.office ? "・" + state.office : "") + (state.town ? "・" + state.town : "") + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "") + "・冰箱排面佔有率";
+  document.getElementById("scopeName").textContent = scopeLabel() + "・冰箱排面佔有率";
   document.getElementById("scopeCount").textContent = `${a.n} 家`;
   const pf = v => (v * 100).toFixed(1) + "%";
-  tweenText("ttlPct", a.share, pf);
-  tweenText("compShare", isNaN(a.share) ? NaN : 1 - a.share, pf);
-  document.getElementById("ttlN").textContent = `${a.ttl.toLocaleString()} 排`;
-  document.getElementById("compN").textContent = `${a.comp.toLocaleString()} 排`;
+  renderShare(st);
   tweenText("kStores", a.n, v => Math.round(v));
   tweenText("kA", a.a, v => Math.round(v));
   tweenText("kGold", a.gold, pf);
   tweenText("kWin", a.valid ? a.win / a.valid : NaN, v => Math.round(v * 100) + "%");
   const miss = document.getElementById("missNote");
-  const missOffices = d3.rollups(st.filter(s => s.compFacings == null), v => v.length, s => s.office).map(([o, n]) => `${o} ${n} 家`).join("、");
   miss.classList.toggle("show", a.missing > 0);
-  miss.innerHTML = a.missing ? `<b>${a.missing} 家未填競品排面</b>（${esc(missOffices)}），不列入佔有率；以其餘 ${a.valid} 家計算。` : "";
+  miss.innerHTML = a.missing ? `<b>${a.missing} 家沒有填排面</b>（${esc(st.filter(s => isNaN(s.share)).map(s => s.name).join("、"))}），不列入佔有率。` : "";
 
-  document.getElementById("splitT").style.width = isNaN(a.share) ? "0" : a.share * 100 + "%";
-
-  // 分區
+  // 分區（台啤 vs 競品）
   let groups;
   if (c && state.office) {
-    document.getElementById("breakTitle").textContent = `${state.office}各行政區（點擊篩選）`;
+    document.getElementById("breakTitle").textContent = `${state.office}各行政區台啤佔有率（點擊篩選）`;
     groups = d3.groups(SG().filter(s => s.county === c && s.office === state.office), s => s.town).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
   } else if (c) {
-    document.getElementById("breakTitle").textContent = "各營業所佔有率（點擊聚焦轄區）";
+    document.getElementById("breakTitle").textContent = "各營業所台啤佔有率（點擊聚焦轄區）";
     groups = d3.groups(SG().filter(s => s.county === c && s.office), s => s.office).map(([k, v]) => ({ k, label: k.replace("營業所", "所"), office: 1, ...agg(v) })).sort((x, y) => y.n - x.n);
   } else {
-    document.getElementById("breakTitle").textContent = "各區佔有率（點擊展開）";
+    document.getElementById("breakTitle").textContent = "各區台啤佔有率（點擊展開）";
     groups = COUNTIES.map(k => ({ k, label: SHORT[k], ...agg(SG().filter(s => s.county === k)) }));
   }
   document.getElementById("breakdown").innerHTML = groups.map(g => `
     <div class="hbar click" data-k="${esc(g.k)}"${g.office ? ' data-office="1"' : ""} style="${state.town && !g.office && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
       <span class="track">${isNaN(g.share) ? "" : `<i class="t" style="width:${g.share * 100}%"></i><i class="c" style="flex:1"></i>`}</span>
-      <span class="val">${isNaN(g.share) ? "未填" : Math.round(g.share * 100) + "%"}</span></div>`).join("");
+      <span class="val">${isNaN(g.share) ? "–" : Math.round(g.share * 100) + "%"}</span></div>`).join("");
 
-  // 店型
-  const types = d3.groups(st, s => s.type).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
-  document.getElementById("byType").innerHTML = types.map(g => `
-    <div class="hbar"><span class="name" title="${esc(g.k)}">${esc(g.k)} <span class="cnt">${g.n}</span></span>
-      <span class="track">${isNaN(g.share) ? "" : `<i class="t" style="width:${g.share * 100}%"></i><i class="c" style="flex:1"></i>`}</span>
-      <span class="val">${isNaN(g.share) ? "未填" : Math.round(g.share * 100) + "%"}</span></div>`).join("") || '<div class="meta">無資料</div>';
-
-  // 競品鋪貨率
-  const brands = d3.rollups(st.flatMap(s => s.compItems), v => v.length, d => d).sort((x, y) => y[1] - x[1]).slice(0, 8);
-  document.getElementById("presence").innerHTML = brands.map(([b, n]) => `
-    <div class="pres"><span>${esc(b)}</span><span class="track"><i class="fill" style="display:block;width:${n / st.length * 100}%"></i></span><span class="val">${Math.round(n / st.length * 100)}%</span></div>`).join("") || '<div class="meta">無資料</div>';
+  // 競品鋪貨率（依品項）
+  const comp = (DATA.products || []).filter(p => !p.ttl && p.name !== "其他品牌").map(p => [p, st.filter(s => s.facings[p.name] > 0).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 10);
+  document.getElementById("presence").innerHTML = comp.map(([p, n]) => `
+    <div class="pres"><span>${esc(p.name)}</span><span class="track"><i class="fill" style="display:block;width:${n / st.length * 100}%;background:${coColor(p.co)}"></i></span><span class="val">${Math.round(n / st.length * 100)}%</span></div>`).join("") || '<div class="meta">無資料</div>';
 
   // 清單
   const sv = s => isNaN(s.share) ? null : s.share;
-  const sorted = [...st].sort(state.sort === "facings" ? (x, y) => (y.ttlFacings + (y.compFacings || 0)) - (x.ttlFacings + (x.compFacings || 0))
+  const sorted = [...st].sort(state.sort === "facings" ? (x, y) => (y.ttlFacings + y.compFacings) - (x.ttlFacings + x.compFacings)
     : (x, y) => sv(x) == null ? 1 : sv(y) == null ? -1 : state.sort === "low" ? sv(x) - sv(y) : sv(y) - sv(x));
   document.getElementById("listCount").textContent = `${st.length} 家`;
   document.getElementById("storeList").innerHTML = sorted.map(s => `
-    <div class="srow" data-id="${esc(s.id)}">${thumb(s)}<span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}</small></span>
+    <div class="srow" data-id="${esc(s.id)}">${thumb(s)}<span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}${s.acts.length ? ` ・<span style="color:var(--badge)">競品活動</span>` : ""}</small></span>
       <span class="mini">${isNaN(s.share) ? "" : `<i style="width:${s.share * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i>`}</span>
       <span class="pct">${isNaN(s.share) ? '<small style="color:var(--muted);font-weight:400">未填</small>' : fmtP(s.share).replace(".0%", "%")}</span></div>`).join("");
+
+  renderBoard(); renderActs();
 }
+
+/* ---------- 品牌佔有率圓餅（點品牌 → 看該品牌各品項） ---------- */
+function renderShare(st) {
+  const A = coAgg(st), svgEl = d3.select("#donut").html("");
+  let items;
+  if (state.co && !A.co[state.co]) state.co = null;
+  if (state.co) {
+    const base = d3.color(coColor(state.co)), bg = css("--panel-solid");
+    const prods = (DATA.products || []).filter(p => p.co === state.co && A.pr[p.name]).sort((x, y) => A.pr[y.name] - A.pr[x.name]);
+    items = prods.map((p, i) => ({ key: p.name, v: A.pr[p.name], col: d3.interpolateRgb(base, bg)(prods.length > 1 ? i / prods.length * 0.75 : 0) }));
+  } else {
+    items = DATA.companies.filter(c => A.co[c]).map(c => ({ key: c, v: A.co[c], col: coColor(c) }));
+  }
+  const coTot = state.co ? A.co[state.co] : A.tot;
+  const pie = d3.pie().sort(null).value(d => d.v).padAngle(items.length > 1 ? 0.012 : 0)(items);
+  const arc = d3.arc().innerRadius(54).outerRadius(82);
+  svgEl.selectAll("path").data(pie).join("path").attr("d", arc).attr("fill", d => d.data.col)
+    .style("cursor", state.co ? "default" : "pointer")
+    .on("click", (e, d) => { if (!state.co) { state.co = d.data.key; renderPanel(); } })
+    .append("title").text(d => `${d.data.key}：${d.data.v} 排（${fmtP(d.data.v / A.tot)}）`);
+  const cName = state.co || "台啤", cVal = A.tot ? (state.co ? A.co[state.co] : A.co["台啤"]) / A.tot : NaN;
+  svgEl.append("text").attr("class", "donut-c").attr("y", -6).attr("font-size", 12).attr("fill", css("--muted")).text(cName);
+  svgEl.append("text").attr("class", "donut-c").attr("y", 18).attr("font-size", 24).attr("font-weight", 600).attr("fill", state.co ? coColor(state.co) : css("--ttl")).text(fmtP(cVal));
+  document.getElementById("coBack").innerHTML = state.co ? `<button class="co-back" id="coBackBtn">← 全部品牌</button>` : "";
+  document.querySelector(".share-wrap").classList.toggle("prod", !!state.co);
+  document.getElementById("coLegend").innerHTML = !A.tot ? '<div class="meta">沒有排面資料</div>' : state.co
+    ? `<div class="lgd prod head"><span></span><span>${esc(state.co)}品項（${coTot.toLocaleString()} 排）</span><span style="text-align:right">排面</span><span style="text-align:right">佔${esc(state.co)}</span><span style="text-align:right">佔全部</span></div>` +
+      items.map(d => `<div class="lgd prod"><i style="background:${d.col}"></i><span>${esc(d.key)}</span><span class="n">${d.v}</span><span class="v2">${fmtP(d.v / coTot)}</span><span class="v">${fmtP(d.v / A.tot)}</span></div>`).join("")
+    : items.map(d => `<div class="lgd" data-co="${esc(d.key)}" title="點擊看${esc(d.key)}各品項"><i style="background:${d.col}"></i><span>${esc(d.key)}</span><span class="n">${d.v.toLocaleString()} 排</span><span class="v">${fmtP(d.v / A.tot)}</span></div>`).join("");
+}
+document.getElementById("coLegend").addEventListener("click", e => { const r = e.target.closest(".lgd[data-co]"); if (r) { state.co = r.dataset.co; renderPanel(); } });
+document.getElementById("coBack").addEventListener("click", e => { if (e.target.closest("#coBackBtn")) { state.co = null; renderPanel(); } });
+
+/* ---------- 即時價格看板：各縣市各品項的價格眾數 ---------- */
+function boardStores(county) {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  return c === county ? scope() : SG().filter(s => s.county === county);
+}
+function priceStats(list) {
+  const by = {};
+  list.forEach(s => Object.entries(s.prices).forEach(([p, v]) => { (by[p] = by[p] || new Map()).set(v, (by[p].get(v) || 0) + 1); }));
+  const out = {};
+  for (const [p, m] of Object.entries(by)) {
+    const dist = [...m].sort((x, y) => y[1] - x[1] || x[0] - y[0]);   // 店家數多的優先；一樣多取較低價
+    const n = d3.sum(dist, d => d[1]);
+    out[p] = { mode: dist[0][0], top: dist[0][1], n, dist };
+  }
+  return out;
+}
+let BOARD = {};
+function renderBoard() {
+  const cnt = COUNTIES.map(c => boardStores(c).filter(s => Object.keys(s.prices).length).length);
+  let bc = state.boardCounty;
+  if (!bc || !cnt[COUNTIES.indexOf(bc)]) bc = COUNTIES[cnt.indexOf(Math.max(...cnt))];
+  state.boardCounty = bc;
+  document.getElementById("boardTabs").innerHTML = COUNTIES.map((c, i) => `<button class="chip${c === bc ? " on" : ""}" data-c="${c}" title="${cnt[i]} 家有填售價"${cnt[i] ? "" : " disabled"}>${SHORT[c]}<span class="cnt">${cnt[i]}</span></button>`).join("");
+  const list = boardStores(bc), P = priceStats(list);
+  BOARD = { county: bc, P };
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  const sub = (c === bc ? [state.office, state.town] : []).filter(Boolean).join("・");
+  document.getElementById("boardNote").textContent = `${SHORT[bc]}${sub ? "・" + sub : ""}${state.grade ? "・" + GRADE_NAME[state.grade] + "店" : ""}｜各品項最多店家的售價（元），下方為回報店家數與佔比｜滑鼠移到價格看分布`;
+  const groups = DATA.companies.map(co => ({ co, ps: (DATA.products || []).filter(p => p.co === co && P[p.name]) })).filter(g => g.ps.length);
+  document.getElementById("board").innerHTML = groups.length ? groups.map(g => `
+    <div class="bgrp" style="--c:${coColor(g.co)}"><h4>${esc(g.co)}</h4><div class="cells">${g.ps.map(p => { const x = P[p.name];
+      return `<div class="bcell" data-p="${esc(p.name)}"><div class="n">${esc(p.name)}</div><div class="p">${x.mode}<small>元</small></div><div class="m">${x.n} 家・${Math.round(x.top / x.n * 100)}%</div></div>`; }).join("")}</div></div>`).join("")
+    : '<div class="board-empty">此範圍沒有價格資料</div>';
+}
+document.getElementById("boardTabs").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b && !b.disabled) { state.boardCounty = b.dataset.c; renderBoard(); } });
+document.getElementById("board").addEventListener("mousemove", e => {
+  const cell = e.target.closest(".bcell"); if (!cell) return hideTip();
+  const x = BOARD.P[cell.dataset.p]; if (!x) return;
+  if (tipKey !== "b" + cell.dataset.p) {
+    tipKey = "b" + cell.dataset.p;
+    tip.innerHTML = `<div class="bd"><div class="tt">${esc(cell.dataset.p)}・${SHORT[BOARD.county]}</div><div class="meta">${x.n} 家回報售價</div>
+      ${x.dist.slice(0, 6).map(([v, n]) => `<div class="share"><span>${v} 元</span><span style="color:var(--muted)">${n} 家（${Math.round(n / x.n * 100)}%）</span></div><div class="mini" style="margin-bottom:6px"><i style="width:${n / x.n * 100}%;background:var(--accent)"></i></div>`).join("")}
+      ${x.dist.length > 6 ? `<div class="meta">另有 ${x.dist.length - 6} 種價格</div>` : ""}</div>`;
+  }
+  tip.classList.add("show"); placeTip(e);
+});
+document.getElementById("board").addEventListener("mouseleave", hideTip);
+
+/* ---------- 左側：競品活動（四類，紅色數字＝辦活動的店家數） ---------- */
+function actGroups(list, t) {
+  const G = new Map();
+  list.forEach(s => s.acts.filter(a => a.t === t).forEach(a => {
+    if (!G.has(a.key)) G.set(a.key, { texts: new Map(), brands: a.brands, stores: [] });
+    const g = G.get(a.key);
+    g.texts.set(a.text, (g.texts.get(a.text) || 0) + 1);
+    if (!g.stores.includes(s)) g.stores.push(s);
+  }));
+  return [...G.values()].map(g => ({ ...g, text: [...g.texts].sort((x, y) => y[1] - x[1])[0][0] })).sort((x, y) => y.stores.length - x.stores.length);
+}
+function renderActs() {
+  const st = scope();
+  document.getElementById("acts").innerHTML = `<div class="ttl">競品活動</div>` + ACTS.map(a => {
+    const n = st.filter(s => s.acts.some(x => x.t === a.t)).length;
+    return `<button class="actbtn${n ? "" : " none"}" data-t="${a.t}" title="${a.name}：${n ? n + " 家店" : "目前沒有"}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${a.svg}</svg></span>${n ? `<span class="badge">${n > 99 ? "99+" : n}</span>` : ""}<span class="lb">${a.name}</span></button>`;
+  }).join("");
+}
+document.getElementById("acts").addEventListener("click", e => { const b = e.target.closest(".actbtn"); if (b) openActs(b.dataset.t); });
+function openActs(t) {
+  hideTip(); modalBack = null;
+  const A = ACTS.find(a => a.t === t), st = scope(), groups = actGroups(st, t);
+  const nStores = new Set(groups.flatMap(g => g.stores)).size;
+  const md = d => d ? d.slice(5).replace("-", "/") : "";
+  document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>
+    <h2>競品活動・${A.name}</h2>
+    <div class="msub">${esc(scopeLabel())}｜${nStores ? `${nStores} 家店、${groups.length} 種活動（相同活動已合併；依各店最新一次問卷）` : "目前沒有店家辦理"}</div>
+    ${groups.map(g => {
+      const brand = g.brands.length ? g.brands.map(b => `<span class="cod" style="background:${coColor(b.co)}"></span>${esc(b.p)}`).join("、") : "未標示品牌";
+      const pics = g.stores.flatMap(s => (s.photos.compact || []).map(p => thImg(p, "t", `alt="活動照片" data-cap="${esc(s.name)}・${md(s.visit)}"`)));
+      return `<div class="actcard">
+        <span class="k">品牌</span><span class="v">${brand}</span>
+        <span class="k">活動內容</span><span class="v big">${esc(g.text)}</span>
+        <span class="k">活動店家（${g.stores.length} 家）</span><span class="v stores">${g.stores.map(s => `<button data-store="${esc(s.id)}" data-t="${t}" data-back="${A.name}">${esc(s.name)}</button>`).join("、")}</span>
+        <span class="k">活動照片</span><span class="v imgs">${pics.join("")}</span>
+      </div>`; }).join("")}`;
+  modal.classList.add("show");
+}
+
 function thumb(s) {
   const ph = (s.photos.store || s.photos.display || s.photos.promo || s.photos.activity || [])[0];
   return ph ? thImg(ph, "s", 'class="th" alt=""') : `<span class="th">${esc((s.name || "?").slice(0, 1))}</span>`;

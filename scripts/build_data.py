@@ -294,6 +294,10 @@ def main(xlsx_path):
     wb = openpyxl.load_workbook(xlsx_path, read_only=True)
     ws = wb.worksheets[0]
     rows = list(ws.iter_rows(values_only=True))
+    # 新問卷（「即飲通路」店家樣貌，問卷 116）：每個品項各有排面數與價格 → 交給 build_v2.py
+    if any("TTL冰箱陳列品項" in norm(c) for r in rows[:3] for c in r if c):
+        import build_v2
+        return build_v2.main(xlsx_path)
     C = Cols(rows)
     C.describe()
     ci = {
