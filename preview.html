@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>台啤餐飲通路戰情</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<style>
+/* ===== 主題（顏色取自產品罐身與海報）=====
+   版面原則：平面、細線分隔、字級與數字排版建立層次；不用玻璃霧面、光暈、漸層按鈕。
+   地圖：區塊（佔有率）用同色系深淺；店家圓點用實色＋底色描邊；道路低調細線。 */
+:root, [data-theme="classic"] {
+  --bg: #0c1823; --panel: #111f2c; --panel-solid: #111f2c; --line: rgba(205, 222, 240, .13); --rule: rgba(232, 240, 248, .82);
+  --text: #e9eff5; --muted: #8ea2b5;
+  --accent: #5aa9e0; --accent-2: #1a9b57; --on-accent: #08131c;
+  --ttl: #3cc47f; --comp: #e27a5d; --grade: #f0c04a;
+  --land-top: #123757; --land-top-2: #4590c9; --land-side: #07182a; --land-dim: #102231; --land-edge: rgba(236, 244, 250, .92);
+  --track: rgba(255, 255, 255, .07); --hover: rgba(255, 255, 255, .045);
+  --halo: #0c1823; --ctx-stroke: rgba(255, 255, 255, .07); --town-edge: rgba(225, 238, 250, .7); --pin-halo: rgba(0, 6, 16, .6);
+  --road-hwy: rgba(255, 240, 210, .62); --road-major: rgba(230, 242, 255, .4); --road-minor: rgba(230, 242, 255, .2); --road-case: rgba(0, 8, 20, .3); --rail: rgba(230, 242, 255, .5);
+  --glass: #111f2c; --shadow: rgba(0, 0, 0, .45);
+  --co-nl: #e2564a; --co-hk: #5b93d8; --co-kr: #e3a73a; --co-ot: #8f9aa6; --badge: #e5352b;
+}
+/* 金牌啤酒：銀色罐身 ＋ 綠色主帶 #0b8e38 ＋ 紅色「金牌」#bd3a1c */
+[data-theme="gold"] {
+  --bg: #eef1ee; --panel: #ffffff; --panel-solid: #ffffff; --line: rgba(19, 45, 30, .13); --rule: #13261b;
+  --text: #13261b; --muted: #5d6c63;
+  --accent: #bd3a1c; --accent-2: #0b8e38; --on-accent: #ffffff;
+  --ttl: #0b8e38; --comp: #4f78a8; --grade: #bd3a1c;
+  --land-top: #e1e8e4; --land-top-2: #86c79b; --land-side: #8aa194; --land-dim: #dde2df; --land-edge: #ffffff;
+  --track: rgba(0, 0, 0, .065); --hover: rgba(0, 0, 0, .035);
+  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .09); --town-edge: rgba(25, 65, 45, .5); --pin-halo: rgba(10, 40, 25, .35);
+  --road-hwy: rgba(60, 72, 66, .6); --road-major: rgba(60, 72, 66, .42); --road-minor: rgba(60, 72, 66, .22); --road-case: rgba(255, 255, 255, .7); --rail: rgba(40, 52, 46, .55);
+  --glass: #ffffff; --shadow: rgba(24, 56, 38, .16);
+  --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #b67a0e; --co-ot: #7b8590;
+}
+/* 18天生啤酒（海報）：深海藍綠 #0d5a50 ＋ 萊姆綠罐身 #6cbb1f ＋ 黃色腰帶 #f2c200 */
+[data-theme="d18"] {
+  --bg: #06231f; --panel: #0a2d29; --panel-solid: #0a2d29; --line: rgba(170, 235, 220, .13); --rule: rgba(236, 250, 246, .82);
+  --text: #edf9f5; --muted: #93c3b8;
+  --accent: #f2c200; --accent-2: #6cbb1f; --on-accent: #06231f;
+  --ttl: #9be15d; --comp: #f08c6a; --grade: #f2c200;
+  --land-top: #0b4540; --land-top-2: #46b9a3; --land-side: #031915; --land-dim: #0a2d29; --land-edge: rgba(215, 250, 242, .9);
+  --track: rgba(255, 255, 255, .07); --hover: rgba(255, 255, 255, .045);
+  --halo: #06231f; --ctx-stroke: rgba(255, 255, 255, .07); --town-edge: rgba(205, 248, 238, .68); --pin-halo: rgba(0, 12, 10, .6);
+  --road-hwy: rgba(255, 246, 205, .6); --road-major: rgba(225, 255, 248, .38); --road-minor: rgba(225, 255, 248, .18); --road-case: rgba(0, 15, 12, .3); --rail: rgba(225, 255, 248, .48);
+  --glass: #0a2d29; --shadow: rgba(0, 0, 0, .45);
+}
+/* 金牌ONE啤酒（海報）：金黃 #efb200 ＋ 綠色「台灣啤酒」#1f8a3c ＋ 紅星 #d2232a ＋ 咖啡色 #6b2e12 */
+[data-theme="one"] {
+  --bg: #fbf4de; --panel: #fffdf6; --panel-solid: #fffdf6; --line: rgba(107, 46, 18, .14); --rule: #3a2410;
+  --text: #3a2410; --muted: #7a6450;
+  --accent: #1f8a3c; --accent-2: #e0a100; --on-accent: #ffffff;
+  --ttl: #1f8a3c; --comp: #4f74a8; --grade: #d2232a;
+  --land-top: #fbf0cf; --land-top-2: #efb200; --land-side: #8a5a2a; --land-dim: #efe5c8; --land-edge: #ffffff;
+  --track: rgba(80, 50, 10, .075); --hover: rgba(80, 50, 10, .04);
+  --halo: #fffdf6; --ctx-stroke: rgba(90, 55, 20, .11); --town-edge: rgba(107, 46, 18, .45); --pin-halo: rgba(60, 30, 5, .35);
+  --road-hwy: rgba(95, 58, 25, .6); --road-major: rgba(95, 58, 25, .4); --road-minor: rgba(95, 58, 25, .2); --road-case: rgba(255, 252, 240, .7); --rail: rgba(95, 58, 25, .55);
+  --glass: #fffdf6; --shadow: rgba(110, 70, 10, .16);
+  --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #a86c06; --co-ot: #7b8590;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--text);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  font-size: 14px; line-height: 1.5; min-height: 100vh; -webkit-font-smoothing: antialiased;
+}
+.num, .region-label .pct, .hero .big, .kpi .v, .hbar .val, .srow .pct, .split-lab, .pres .val, #tip .share {
+  font-family: "IBM Plex Sans", "Noto Sans TC", system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.serif { font-family: "Noto Serif TC", "Songti TC", "PMingLiU", serif; }
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--muted) 35%, transparent); border-radius: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+button, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ===== 報頭 ===== */
+header {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px;
+  margin: 0 24px; padding: 18px 0 12px; border-bottom: 3px double var(--rule);
+}
+.brand { margin-right: auto; min-width: 0; }
+.kicker { font-size: 11px; letter-spacing: .18em; color: var(--muted); font-weight: 500; }
+.brand h1 { font-family: "Noto Serif TC", serif; font-size: 26px; line-height: 1.2; margin: 2px 0 4px; font-weight: 900; letter-spacing: .06em; }
+.brand p { margin: 0; font-size: 12px; color: var(--muted); }
+.brand p .sep { margin: 0 7px; opacity: .6; }
+.live::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--ttl); margin-right: 5px; vertical-align: 1px; }
+.controls { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
+.controls > label { display: flex; align-items: center; }
+.ctl-label { font-size: 12px; color: var(--muted); margin-right: 6px; }
+select.region {
+  appearance: none; background: var(--panel-solid) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23889' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 10px center;
+  border: 1px solid var(--line); border-radius: 4px; padding: 6px 30px 6px 10px; font-weight: 700; font-size: 14px; cursor: pointer;
+}
+select.region:hover, select.region:focus { border-color: var(--muted); outline: none; }
+.themes { display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 4px; padding: 2px; }
+.themes button {
+  border: 0; background: transparent; border-radius: 3px; padding: 4px 8px; cursor: pointer; font-size: 12px;
+  display: flex; align-items: center; gap: 6px; color: var(--muted); white-space: nowrap;
+}
+.themes button.on { background: var(--track); color: var(--text); font-weight: 700; }
+.themes button:not(.on) span.t { display: none; }
+.themes button:not(.on):hover { background: var(--hover); }
+.swatch { width: 12px; height: 12px; border-radius: 2px; }
+
+/* ===== 版面 ===== */
+main { display: grid; grid-template-columns: 84px minmax(0, 1fr) 400px; gap: 24px; padding: 18px 24px 24px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+.map-card { position: sticky; top: 16px; align-self: start; height: calc(100vh - 40px); min-height: 560px; max-height: 900px; overflow: hidden; }
+#map { position: absolute; inset: 0; }
+#map svg { width: 100%; height: 100%; display: block; touch-action: pan-y; }
+#labels { position: absolute; inset: 0; pointer-events: none; }
+.map-head { position: absolute; left: 18px; top: 14px; z-index: 3; pointer-events: none; }
+.map-head h2 { margin: 0; font-family: "Noto Serif TC", serif; font-size: 24px; font-weight: 900; letter-spacing: .05em;
+  text-shadow: 0 0 3px var(--halo), 0 0 8px var(--halo); }
+.map-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); text-shadow: 0 0 3px var(--halo), 0 0 6px var(--halo); }
+.zoomhint { font-size: 11px !important; opacity: .75; }
+.zoom-btns { position: absolute; right: 12px; top: 12px; z-index: 4; display: flex; flex-direction: column;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; }
+.zoom-btns button { width: 32px; height: 32px; border: 0; background: transparent; cursor: pointer; display: grid; place-items: center; color: var(--muted); }
+.zoom-btns button + button { border-top: 1px solid var(--line); }
+.zoom-btns button:hover { color: var(--text); background: var(--hover); }
+.zoom-btns svg { width: 14px; height: 14px; }
+.back-btn {
+  pointer-events: auto; margin-top: 8px; border: 1px solid var(--line); background: var(--panel-solid);
+  border-radius: 4px; padding: 4px 10px; cursor: pointer; font-size: 12px; display: none;
+}
+.back-btn:hover { border-color: var(--muted); }
+.legend { position: absolute; left: 14px; bottom: 12px; z-index: 3; font-size: 11px; color: var(--muted); display: flex; flex-direction: column; gap: 5px;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; padding: 8px 10px; }
+.legend .road { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 5px; box-shadow: 0 0 0 1px var(--road-case); }
+.legend .bar { width: 140px; height: 6px; }
+.legend .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; column-gap: 12px; }
+.legend .row:first-child { color: var(--text); font-weight: 500; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; vertical-align: -1px; }
+.attr { position: absolute; right: 10px; bottom: 6px; font-size: 10px; color: var(--muted); opacity: .7; z-index: 3; }
+
+.region-label { position: absolute; transform: translate(-50%, -100%); text-align: center; pointer-events: none; white-space: nowrap; transition: opacity .3s;
+  text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 10px var(--halo); }
+.region-label b { display: block; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+.region-label .pct { font-size: 30px; font-weight: 600; line-height: 1.05; letter-spacing: -.01em; }
+.region-label .sub { font-size: 11px; color: var(--muted); }
+.region-label.compact b { display: inline; font-size: 12px; margin-right: 4px; }
+.region-label.compact .pct { display: inline; font-size: 17px; }
+.region-label.compact .sub { display: none; }
+.town-label { position: absolute; transform: translate(-50%, -50%); font-size: 12px; font-weight: 500; color: var(--text); pointer-events: none; white-space: nowrap; letter-spacing: .04em;
+  text-shadow: 0 0 2px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); }
+.town-label.has { font-weight: 700; }
+.town-label .n { font-family: "IBM Plex Sans", sans-serif; font-weight: 500; color: var(--muted); margin-left: 2px; }
+.town-label.hidden { visibility: hidden; }
+.road-label { position: absolute; transform: translate(-50%, -50%) rotate(var(--a, 0deg)); font-size: 10.5px; color: var(--text); white-space: nowrap; pointer-events: none; font-weight: 500;
+  text-shadow: 0 0 3px var(--halo), 0 0 3px var(--halo), 0 0 6px var(--halo); opacity: .72; letter-spacing: .04em; }
+.road-label.shield { transform: translate(-50%, -50%); font-size: 10px; font-weight: 700; text-shadow: none; opacity: .9;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 2px; padding: 0 4px; letter-spacing: 0; }
+
+/* ===== 右側：細線分段，不用卡片 ===== */
+.side { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+.section { border-top: 2px solid var(--rule); padding-top: 10px; }
+.section h3 { margin: 0 0 14px; font-size: 15px; font-weight: 700; letter-spacing: .04em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.section h3 small { font-size: 11px; color: var(--muted); font-weight: 400; letter-spacing: 0; text-align: right; }
+.key i { display: inline-block; width: 8px; height: 8px; margin: 0 3px 0 8px; vertical-align: 0; }
+
+.hero .big { font-size: 56px; font-weight: 600; line-height: 1; color: var(--ttl); letter-spacing: -.02em; }
+.hero .cap { font-size: 13px; color: var(--muted); margin: 6px 0 14px; }
+.split { position: relative; display: flex; height: 10px; background: var(--comp); }
+.split .t { background: var(--ttl); transition: width .5s ease; }
+.split .mid { position: absolute; left: 50%; top: -4px; bottom: -4px; width: 1px; background: var(--text); opacity: .7; }
+.split-lab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.split-lab b { font-family: "Noto Sans TC", sans-serif; font-weight: 700; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 18px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.kpi { padding: 8px 10px 9px; }
+.kpi + .kpi { border-left: 1px solid var(--line); }
+.kpi:first-child { padding-left: 0; }
+.kpi .k { font-size: 11px; color: var(--muted); }
+.kpi .v { font-size: 22px; font-weight: 600; line-height: 1.25; }
+.warnbox { display: none; margin-top: 12px; font-size: 12px; line-height: 1.6; color: var(--muted); border-left: 2px solid var(--grade); padding: 1px 0 1px 10px; }
+.warnbox b { color: var(--text); font-weight: 700; }
+.warnbox.show { display: block; }
+.def { font-size: 11px; color: var(--muted); margin-top: 10px; line-height: 1.6; opacity: .85; }
+
+.hbar { display: grid; grid-template-columns: 112px 1fr 40px; gap: 12px; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.hbar:last-child { border-bottom: 0; }
+.hbar.click { cursor: pointer; }
+.hbar.click:hover .name { color: var(--accent); }
+.hbar .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hbar .track { position: relative; display: flex; height: 8px; background: var(--track); }
+.hbar .track::after { content: ""; position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--muted); opacity: .55; }
+.hbar .t { background: var(--ttl); transition: width .5s ease; }
+.hbar .c { background: color-mix(in srgb, var(--comp) 78%, transparent); }
+.hbar .val { text-align: right; font-weight: 600; }
+.hbar .cnt { font-size: 11px; color: var(--muted); font-family: "IBM Plex Sans", sans-serif; margin-left: 2px; }
+.pres { display: grid; grid-template-columns: 84px 1fr 36px; gap: 12px; align-items: center; font-size: 13px; padding: 4px 0; }
+.pres .track { height: 6px; background: var(--track); }
+.pres .fill { height: 100%; background: var(--comp); }
+.pres .val { text-align: right; color: var(--muted); }
+
+.list-tools { display: flex; gap: 16px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+.chip { border: 0; background: transparent; padding: 4px 0 6px; font-size: 12px; cursor: pointer; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.chip:hover { color: var(--text); }
+.chip.on { color: var(--text); font-weight: 700; border-bottom-color: var(--text); }
+.store-list { max-height: 440px; overflow: auto; }
+.srow { display: grid; grid-template-columns: 38px 1fr 56px 46px; gap: 10px; align-items: center; padding: 6px 4px; cursor: pointer; font-size: 13px; border-bottom: 1px solid var(--line); }
+.srow:hover { background: var(--hover); }
+.srow .th { width: 38px; height: 38px; border-radius: 2px; object-fit: cover; background: var(--track); display: grid; place-items: center; font-size: 13px; font-weight: 700; color: var(--muted); }
+.srow .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.srow .nm small { display: block; font-size: 11px; color: var(--muted); }
+.grade { display: inline-block; font-size: 10px; font-weight: 700; border: 1px solid var(--grade); color: var(--grade); border-radius: 2px; padding: 0 3px; margin-right: 5px; line-height: 1.35; vertical-align: 1px; font-family: "IBM Plex Sans", sans-serif; }
+.grade.B, .grade.C { border-color: var(--muted); color: var(--muted); }
+.mini { display: flex; height: 5px; background: var(--track); }
+.srow .pct { text-align: right; font-weight: 600; }
+
+/* ===== 提示框 ===== */
+#tip {
+  position: fixed; z-index: 50; pointer-events: none; opacity: 0; transition: opacity .12s;
+  background: var(--panel-solid); border: 1px solid var(--line); border-radius: 4px; width: 280px; overflow: hidden;
+  box-shadow: 0 10px 28px -12px var(--shadow);
+}
+#tip.show { opacity: 1; }
+#tip .ph { height: 158px; background: var(--track) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--line); }
+#tip .bd { padding: 9px 12px 11px; }
+#tip .tt { font-weight: 700; font-size: 15px; }
+#tip .meta { font-size: 12px; color: var(--muted); margin: 2px 0 8px; }
+#tip .share { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+#tip .mini { height: 6px; }
+#tip .warn { font-size: 11px; color: var(--grade); margin-top: 6px; }
+
+/* ===== 店家詳細 ===== */
+#modal { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .55); display: none; place-items: center; padding: 16px; }
+#modal.show { display: grid; }
+.mbox { background: var(--panel-solid); border: 1px solid var(--line); border-radius: 6px; width: min(920px, 100%); max-height: 90vh; overflow: auto; padding: 22px 24px; position: relative; }
+.mclose { position: absolute; right: 12px; top: 10px; border: 1px solid var(--line); background: transparent; width: 32px; height: 32px; border-radius: 4px; cursor: pointer; font-size: 18px; line-height: 1; color: var(--muted); }
+.mclose:hover { color: var(--text); }
+.mbox h2 { margin: 0 40px 6px 0; font-family: "Noto Serif TC", serif; font-size: 24px; font-weight: 900; }
+.mbox .meta { color: var(--muted); font-size: 13px; }
+.mgrid { display: grid; grid-template-columns: repeat(4, 1fr); margin: 16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.mgrid .kpi:first-child { padding-left: 0; }
+.items { font-size: 13px; line-height: 2; }
+.tag { display: inline-block; border: 1px solid var(--line); border-radius: 2px; padding: 0 6px; margin: 0 4px 4px 0; font-size: 12px; line-height: 1.6; }
+.tag.ttl { border-color: color-mix(in srgb, var(--ttl) 60%, transparent); color: var(--ttl); }
+.gallery h4 { font-size: 13px; color: var(--muted); margin: 18px 0 8px; font-weight: 500; border-top: 1px solid var(--line); padding-top: 10px; }
+.gallery .imgs { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 6px; }
+.gallery img { width: 100%; aspect-ratio: 4/3; object-fit: cover; border-radius: 2px; cursor: zoom-in; background: var(--track); }
+.gallery img:hover { opacity: .88; }
+/* 本次（左）｜前次（右）並排比較 */
+.gallery .cmp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.gallery .cmp > div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.gallery .cmp .imgs { grid-template-columns: repeat(auto-fit, minmax(130px, 240px)); }
+.gallery .dt { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-family: "IBM Plex Sans", sans-serif; }
+.gallery .dt b { color: var(--text); font-weight: 600; margin-right: 6px; }
+.gallery .cmp .old img { filter: saturate(.85); }
+.gallery .none { font-size: 12px; color: var(--muted); padding: 18px 0; }
+#lightbox { flex-direction: column; }
+#lightbox .cap { color: #ddd; font-size: 13px; margin-top: 8px; text-align: center; }
+#lightbox { position: fixed; inset: 0; z-index: 70; background: rgba(0, 0, 0, .92); display: none; place-items: center; cursor: zoom-out; padding: 16px; }
+#lightbox.show { display: flex; align-items: center; justify-content: center; }
+#lightbox img { max-width: 100%; max-height: 92vh; }
+
+footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line); font-size: 11px; color: var(--muted); line-height: 1.7; }
+.loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); letter-spacing: .1em; }
+.mk circle.head { transition: transform .15s; transform-box: fill-box; transform-origin: center; }
+.mk:hover circle.head { transform: scale(1.3); }
+
+
+/* ===== 即時價格看板（頂端） ===== */
+.board { margin: 0 24px; padding: 12px 0 14px; border-bottom: 1px solid var(--line); }
+.board-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; margin-bottom: 8px; }
+.board-head h3 { margin: 0; font-family: "Noto Serif TC", serif; font-size: 16px; font-weight: 900; letter-spacing: .06em; }
+.board-head .tabs { display: flex; gap: 14px; }
+.board-head .tabs .chip:disabled { opacity: .35; cursor: default; }
+.board-head .note { margin-left: auto; font-size: 11px; color: var(--muted); }
+.chip .cnt { font-family: "IBM Plex Sans", sans-serif; font-weight: 400; color: var(--muted); margin-left: 2px; }
+.board-body { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.bgrp h4 { margin: 0 0 2px; font-size: 11px; font-weight: 700; letter-spacing: .08em; padding-bottom: 3px; border-bottom: 2px solid var(--c); color: var(--text); }
+.bgrp .cells { display: flex; flex-wrap: wrap; }
+.bcell { padding: 5px 14px 3px 0; min-width: 70px; cursor: default; }
+.bcell .n { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.bcell .p { font-family: "IBM Plex Sans", sans-serif; font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 600; line-height: 1.15; }
+.bcell .p small { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 1px; }
+.bcell .m { font-size: 10px; color: var(--muted); font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif; }
+.bcell:hover .p { color: var(--accent); }
+.board-empty { font-size: 12px; color: var(--muted); padding: 6px 0; }
+
+/* ===== 左側：競品活動 ===== */
+.acts { position: sticky; top: 16px; align-self: start; display: flex; flex-direction: column; gap: 16px; }
+.acts .ttl { font-size: 11px; color: var(--muted); letter-spacing: .1em; text-align: center; border-top: 2px solid var(--rule); padding-top: 8px; }
+.actbtn { position: relative; border: 0; background: transparent; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 0; color: var(--text); }
+.actbtn .ic { width: 56px; height: 56px; border: 1px solid var(--line); border-radius: 14px; display: grid; place-items: center; background: var(--panel-solid); transition: border-color .15s; }
+.actbtn:hover .ic { border-color: var(--muted); }
+.actbtn .ic svg { width: 26px; height: 26px; }
+.actbtn .lb { font-size: 12px; }
+.actbtn .badge { position: absolute; top: -6px; left: calc(50% + 16px); min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--badge); color: #fff;
+  font: 700 12px/20px "IBM Plex Sans", sans-serif; text-align: center; box-shadow: 0 0 0 2px var(--bg); }
+.actbtn.none .ic { opacity: .55; }
+.actbtn.none .lb { color: var(--muted); }
+
+/* ===== 右側：品牌佔有率圓餅 ===== */
+.share-wrap { display: grid; grid-template-columns: 168px 1fr; gap: 16px; align-items: center; }
+#donut { width: 168px; height: 168px; display: block; }
+#donut path { cursor: pointer; transition: opacity .15s; }
+#donut path:hover { opacity: .82; }
+.donut-c { font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif; text-anchor: middle; }
+.lgd { display: grid; grid-template-columns: 10px 1fr auto 52px; gap: 4px 8px; align-items: center; font-size: 13px; padding: 4px 2px; border-bottom: 1px solid var(--line); cursor: pointer; }
+.lgd:last-child { border-bottom: 0; }
+.lgd:hover { background: var(--hover); }
+.lgd i { width: 10px; height: 10px; border-radius: 2px; }
+.lgd .n { font-size: 11px; color: var(--muted); font-family: "IBM Plex Sans", sans-serif; text-align: right; }
+.lgd .v { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; text-align: right; }
+.lgd.prod { grid-template-columns: 10px 1fr 54px 60px 60px; cursor: default; }
+.share-wrap.prod { grid-template-columns: 1fr; justify-items: center; gap: 10px; }
+.share-wrap.prod #coLegend { width: 100%; }
+.lgd.prod .v2 { font-family: "IBM Plex Sans", sans-serif; text-align: right; color: var(--muted); font-size: 12px; }
+.lgd.head { cursor: default; font-size: 11px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.lgd.head:hover { background: none; }
+.co-back { border: 0; background: none; color: var(--accent); cursor: pointer; font-size: 12px; padding: 0; margin-bottom: 8px; }
+.cobar { display: flex; height: 8px; background: var(--track); margin: 4px 0 2px; }
+.cobar i { display: block; height: 100%; }
+.cotext { font-size: 11px; color: var(--muted); }
+.cotext b { font-weight: 600; }
+
+/* ===== 店家詳細：品項排面、商化物、活動 ===== */
+.items .row { margin-bottom: 6px; }
+.items .lab { font-weight: 700; margin-right: 4px; }
+.tag b { font-family: "IBM Plex Sans", sans-serif; font-weight: 600; margin-left: 4px; }
+.tag .sh { font-family: "IBM Plex Sans", sans-serif; color: var(--muted); margin-left: 3px; }
+.tag .pr { font-family: "IBM Plex Sans", sans-serif; color: var(--muted); margin-left: 5px; padding-left: 5px; border-left: 1px solid var(--line); }
+.tag.dim { opacity: .6; }
+.tag .cod, .cod { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 4px; vertical-align: 1px; }
+.merch { color: var(--text); }
+.actline { border-left: 2px solid var(--badge); padding-left: 8px; margin: 4px 0; }
+
+/* ===== 競品活動視窗 ===== */
+.mbox .msub { color: var(--muted); font-size: 13px; margin-bottom: 14px; }
+.actcard { border-top: 1px solid var(--line); padding: 12px 0; display: grid; grid-template-columns: 116px 1fr; gap: 6px 14px; font-size: 14px; }
+.actcard .k { color: var(--muted); font-size: 12px; padding-top: 2px; }
+.actcard .v.big { font-weight: 700; font-size: 16px; }
+.actcard .stores button { border: 0; background: none; padding: 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+.actcard .stores button:hover { text-decoration: underline; }
+.actcard .imgs { display: flex; flex-wrap: wrap; gap: 6px; }
+.actcard .imgs img { width: 140px; aspect-ratio: 4/3; object-fit: cover; border-radius: 2px; cursor: zoom-in; background: var(--track); }
+.mback { border: 1px solid var(--line); background: transparent; border-radius: 4px; padding: 3px 10px; cursor: pointer; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+.mback:hover { color: var(--text); }
+
+@media (max-width: 1100px) {
+  main { grid-template-columns: 1fr; }
+  .acts { position: static; flex-direction: row; flex-wrap: wrap; gap: 12px 26px; justify-content: flex-start; align-items: flex-end; }
+  .acts .ttl { width: 100%; text-align: left; }
+  .map-card { position: relative; top: 0; height: 68vh; min-height: 480px; }
+}
+@media (max-width: 640px) {
+  header { margin: 0 16px; padding-top: 14px; }
+  .board { margin: 0 16px; }
+  .board-head .note { margin-left: 0; width: 100%; }
+  .board-body { flex-direction: column; gap: 10px; }
+  .bgrp { width: 100%; min-width: 0; }
+  .bgrp .cells { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .bgrp .cells::-webkit-scrollbar { display: none; }
+  .bcell { min-width: 64px; padding-right: 10px; flex: none; }
+  .bcell .p { font-size: 19px; }
+  .acts { gap: 10px 12px; justify-content: space-between; }
+  .actbtn .ic { width: 50px; height: 50px; }
+  .share-wrap { grid-template-columns: 140px 1fr; gap: 12px; }
+  #donut { width: 140px; height: 140px; }
+  .actcard { grid-template-columns: 1fr; gap: 2px; }
+  .actcard .k { padding-top: 6px; }
+  .brand h1 { font-size: 22px; }
+  #mapHint, .zoomhint { display: none; }
+  .map-head { left: 12px; top: 10px; }
+  .map-head h2 { font-size: 19px; }
+  .back-btn { margin-top: 6px; }
+  .legend { left: 10px; bottom: 10px; font-size: 10px; gap: 3px; max-width: calc(100% - 20px); }
+  .legend .row.hide-sm { display: none; }
+  .legend .row { column-gap: 4px; }
+  .legend .row .it { white-space: nowrap; margin-right: 6px; }
+  .legend .bar { width: 110px; }
+  .attr { display: none; }
+  .brand p .sm-hide { display: none; }
+  .town-label { font-size: 10px; }
+  .controls { width: 100%; }
+  .controls > label { flex: 1 1 140px; }
+  .controls select.region { flex: 1; min-width: 0; }
+  main { padding: 14px 16px 20px; gap: 22px; }
+  footer { margin: 0 16px; }
+  .themes button span.t { display: none; }
+  .map-card { height: 62vh; min-height: 420px; }
+  .hero .big { font-size: 48px; }
+  .kpis { grid-template-columns: repeat(2, 1fr); }
+  .kpi:nth-child(3) { border-left: 0; padding-left: 0; }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+  .mgrid { grid-template-columns: repeat(2, 1fr); }
+}
+
+/* =====================================================================
+   精緻化（四個主題共用；顏色全部取自各主題變數，不另加配色）
+   卡片層次＋圓角陰影、HUD 角框、膠囊按鈕、滑過回饋、進場與數字動畫
+   ===================================================================== */
+:root { --logo-fg: #ffffff; --r-card: 16px; --r-tile: 11px;
+  --elev: 0 1px 0 color-mix(in srgb, #ffffff 6%, transparent) inset, 0 18px 40px -28px var(--shadow), 0 2px 6px -4px var(--shadow); }
+:root, [data-theme="classic"] { --logo-bg: linear-gradient(135deg, #1a9b57, #3f8fd0); }
+[data-theme="gold"] { --logo-bg: linear-gradient(135deg, #12a346, #0a6f2c); }
+[data-theme="d18"] { --logo-bg: linear-gradient(135deg, #7cc62a, #f2c200); --logo-fg: #06231f; }
+[data-theme="one"] { --logo-bg: linear-gradient(135deg, #f7c600, #e09e00); --logo-fg: #3a2410; }
+body { background:
+  radial-gradient(900px 520px at 0% -10%, color-mix(in srgb, var(--accent-2) 11%, transparent), transparent 70%),
+  radial-gradient(820px 520px at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
+  var(--bg) fixed; background-attachment: fixed; }
+.bgfx { position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: linear-gradient(color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px), linear-gradient(90deg, color-mix(in srgb, var(--text) 4%, transparent) 1px, transparent 1px);
+  background-size: 48px 48px; -webkit-mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 75%); mask-image: radial-gradient(ellipse at 50% 0%, #000 25%, transparent 75%); }
+
+/* 報頭 */
+header { border-bottom: 0; padding: 20px 0 16px; align-items: center; }
+.brand { display: flex; align-items: center; gap: 16px; }
+.logo { position: relative; flex-shrink: 0; width: 52px; height: 52px; border-radius: 15px; display: grid; place-items: center;
+  font: 900 27px/1 "Noto Serif TC", serif; color: var(--logo-fg);
+  background: var(--logo-bg); box-shadow: 0 12px 28px -12px var(--shadow), 0 10px 24px -14px var(--accent-2), inset 0 1px 0 rgba(255, 255, 255, .35); }
+.logo::after { content: ""; position: absolute; inset: -5px; border-radius: 20px; border: 1.5px dashed var(--accent); opacity: .4; animation: rf-spin 16s linear infinite; }
+@keyframes rf-spin { to { transform: rotate(360deg); } }
+.kicker { letter-spacing: .24em; font-weight: 700; }
+.kicker b { display: inline-block; width: 22px; height: 2px; vertical-align: middle; margin-right: 9px; background: linear-gradient(90deg, var(--accent-2), var(--accent)); }
+.brand h1 { font-size: 30px; margin: 4px 0 5px;
+  background: linear-gradient(100deg, var(--text) 30%, var(--accent) 48%, var(--text) 66%); background-size: 260% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: rf-shine 9s linear infinite; }
+@keyframes rf-shine { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.live::before { animation: rf-ping 1.8s infinite; }
+@keyframes rf-ping { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--ttl) 60%, transparent); } 70%, 100% { box-shadow: 0 0 0 6px transparent; } }
+select.region { border-radius: 10px; box-shadow: var(--elev); transition: border-color .15s; }
+.themes { border-radius: 999px; padding: 3px; background: var(--panel-solid); box-shadow: var(--elev); }
+.themes button { border-radius: 999px; padding: 4px 10px; }
+.swatch { border-radius: 50%; }
+
+/* 卡片：價格看板、地圖、右側各段、視窗 */
+.board, .card, .side .section, .mbox { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-card); box-shadow: var(--elev); }
+.board { position: relative; margin: 0 24px; padding: 16px 20px 16px; }
+.side { gap: 16px; }
+.side .section { position: relative; border-top: 1px solid var(--line); padding: 15px 18px 14px; }
+.board::before, .map-card::before, .side .section::before, .mbox::before,
+.board::after, .map-card::after, .side .section::after, .mbox::after {
+  content: ""; position: absolute; width: 12px; height: 12px; border-color: var(--accent); opacity: .45; pointer-events: none; z-index: 5;
+  transition: opacity .25s, width .25s, height .25s; }
+.board::before, .map-card::before, .side .section::before, .mbox::before { top: 9px; left: 9px; border-top: 2px solid; border-left: 2px solid; border-top-left-radius: 3px; }
+.board::after, .map-card::after, .side .section::after, .mbox::after { bottom: 9px; right: 9px; border-bottom: 2px solid; border-right: 2px solid; border-bottom-right-radius: 3px; }
+.board:hover::before, .board:hover::after, .side .section:hover::before, .side .section:hover::after, .map-card:hover::before, .map-card:hover::after { opacity: .9; width: 18px; height: 18px; }
+.section h3 > span:first-child::before, .board-head h3::before { content: ""; display: inline-block; width: 3px; height: 13px; border-radius: 2px; margin-right: 8px; vertical-align: -1px;
+  background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
+.section h3 small.key { white-space: nowrap; }
+.board, .map-card, .side .section { animation: rf-rise .55s cubic-bezier(.2, .8, .2, 1) both; }
+.map-card { animation-delay: .05s; }
+.side .section:nth-child(1) { animation-delay: .08s; } .side .section:nth-child(2) { animation-delay: .13s; }
+.side .section:nth-child(3) { animation-delay: .18s; } .side .section:nth-child(4) { animation-delay: .23s; }
+@keyframes rf-rise { from { opacity: 0; transform: translateY(14px); } }
+.map-card { position: sticky; }
+.zoom-btns, .legend { border-radius: 12px; box-shadow: var(--elev); }
+.zoom-btns { overflow: hidden; }
+.back-btn, .mback { border-radius: 999px; transition: border-color .15s, color .15s; }
+.back-btn:hover, .mback:hover { border-color: var(--accent); color: var(--accent); }
+.attr { right: 28px; }
+
+/* 價格看板：小方塊＋滑過浮起 */
+.bgrp h4 { letter-spacing: .12em; }
+.bcell { margin: 6px 7px 0 0; padding: 6px 12px 5px; border-radius: var(--r-tile); border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--text) 2.5%, transparent); transition: border-color .18s, box-shadow .18s, transform .18s; }
+.bcell:hover { border-color: color-mix(in srgb, var(--accent) 70%, transparent); transform: translateY(-1px); box-shadow: 0 10px 22px -16px var(--accent); }
+.bcell .p { font-weight: 700; }
+
+/* 分頁、排序：膠囊 */
+.board-head .tabs, .list-tools { gap: 6px; border-bottom: 0; }
+.chip { border: 1px solid var(--line); border-radius: 999px; padding: 3px 11px; margin: 0; transition: border-color .15s, color .15s; }
+.chip:hover { border-color: var(--muted); }
+.chip.on { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.list-tools { margin-bottom: 8px; }
+
+/* 左側競品活動 */
+.acts .ttl { border-top: 0; font-weight: 700; letter-spacing: .2em; }
+.actbtn .ic { border-radius: 16px; box-shadow: var(--elev); transition: transform .2s, box-shadow .2s, border-color .2s; }
+.actbtn:hover .ic { transform: translateY(-2px); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 16px 28px -16px var(--accent); }
+.actbtn:hover .lb { color: var(--accent); }
+.actbtn .badge { box-shadow: 0 0 0 2px var(--bg), 0 6px 14px -4px var(--badge); animation: rf-pop .5s .4s cubic-bezier(.3, 1.6, .5, 1) both; }
+@keyframes rf-pop { from { transform: scale(0); } }
+
+/* KPI 小方塊 */
+.kpis { border: 0; gap: 8px; }
+.kpi, .kpi + .kpi { border: 1px solid var(--line); border-radius: var(--r-tile); background: color-mix(in srgb, var(--text) 2.5%, transparent); }
+.kpi:first-child { padding-left: 10px; }
+.mgrid { border: 0; gap: 8px; }
+.mgrid .kpi:first-child { padding-left: 10px; }
+
+/* 長條、清單、圓餅 */
+.hbar .track, .pres .track, .cobar, .mini, .split { border-radius: 999px; overflow: hidden; }
+.pres .fill { border-radius: 999px; }
+.hbar .t, .split .t { background: linear-gradient(90deg, var(--ttl), color-mix(in srgb, var(--ttl) 70%, #ffffff)); }
+.hbar { border-bottom-color: color-mix(in srgb, var(--line) 70%, transparent); }
+.lgd i { border-radius: 50%; }
+.lgd:hover, .srow:hover { border-radius: 8px; }
+.srow .th { border-radius: 8px; }
+.grade { border-radius: 4px; }
+#donut path { transition: opacity .15s, transform .2s; transform-origin: 0 0; }
+#donut path:hover { transform: scale(1.04); opacity: 1; }
+
+/* 提示框、視窗、照片 */
+#tip { border-radius: 14px; box-shadow: 0 24px 48px -22px var(--shadow), 0 2px 8px -4px var(--shadow); }
+#modal { backdrop-filter: blur(5px); }
+.mbox { padding: 26px 28px; animation: rf-rise .35s cubic-bezier(.2, .8, .2, 1) both; }
+.mclose { border-radius: 10px; }
+.mclose:hover { border-color: var(--accent); color: var(--accent); }
+.tag { border-radius: 7px; }
+.gallery img, .actcard .imgs img { border-radius: 9px; }
+footer { border-top: 0; }
+
+@media (max-width: 640px) {
+  .board { margin: 0 16px; padding: 14px 14px; }
+  .map-head { left: 22px; top: 16px; }
+  .logo { width: 42px; height: 42px; font-size: 22px; border-radius: 12px; }
+  .logo::after { inset: -4px; border-radius: 16px; }
+  .brand h1 { font-size: 23px; }
+  .kicker { letter-spacing: .12em; }
+  .kpi:nth-child(3) { padding-left: 10px; border-left: 1px solid var(--line); }
+  .kpi:nth-child(n+3) { border-top: 1px solid var(--line); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo::after, .brand h1, .live::before, .board, .map-card, .side .section, .mbox, .actbtn .badge { animation: none; }
+}
+</style>
+</head>
+<body>
+<div class="bgfx" aria-hidden="true"></div>
+<header>
+  <div class="brand">
+    <div class="logo" aria-hidden="true">戰</div>
+    <div class="brand-tx">
+      <div class="kicker"><b></b>中彰投・即飲通路店家樣貌調查</div>
+      <h1>台啤餐飲通路戰情</h1>
+      <p id="meta">載入中…</p>
+    </div>
+  </div>
+  <div class="controls">
+    <label><span class="ctl-label">店家等級</span>
+      <select class="region" id="grade">
+        <option value="">全部等級</option>
+        <option value="A">A 級</option>
+        <option value="B">B 級</option>
+        <option value="C">C 級</option>
+        <option value="-">未分級</option>
+      </select>
+    </label>
+    <label><span class="ctl-label">區域</span>
+      <select class="region" id="region">
+        <option value="all">全區（中彰投）</option>
+        <option value="台中市">台中區</option>
+        <option value="彰化縣">彰化區</option>
+        <option value="南投縣">南投區</option>
+      </select>
+    </label>
+    <label id="officeWrap" style="display:none"><span class="ctl-label">營業所</span>
+      <select class="region" id="office"></select>
+    </label>
+    <div class="themes" id="themes" role="group" aria-label="配色主題"></div>
+  </div>
+</header>
+
+<section class="board" aria-label="即時價格看板">
+  <div class="board-head">
+    <h3>即時價格看板</h3>
+    <div class="tabs" id="boardTabs"></div>
+    <span class="note" id="boardNote"></span>
+  </div>
+  <div class="board-body" id="board"></div>
+</section>
+
+<main>
+  <aside class="acts" id="acts" aria-label="競品活動"></aside>
+
+  <section class="card map-card">
+    <div id="map"><div class="loading">地圖載入中…</div></div>
+    <div id="labels"></div>
+    <div id="roadLabels" style="position:absolute;inset:0;pointer-events:none;z-index:1;overflow:hidden"></div>
+    <div class="map-head">
+      <h2 id="mapTitle">中彰投</h2>
+      <p id="mapHint">點擊地圖上的縣市區塊，展開店家分布</p>
+      <p class="zoomhint">滾輪縮放・拖曳平移・雙擊重設視角</p>
+      <button class="back-btn" id="backBtn">← 返回</button>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="zoom-btns"><button id="zIn" aria-label="放大" title="放大"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M7 2v10M2 7h10"/></svg></button><button id="zOut" aria-label="縮小" title="縮小"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 7h10"/></svg></button><button id="zHome" aria-label="重設視角" title="重設視角"><svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M1.5 5V1.5H5M12.5 5V1.5H9M1.5 9v3.5H5M12.5 9v3.5H9"/></svg></button></div>
+    <div class="attr">地圖 © 內政部國土測繪中心 · 道路與定位 © OpenStreetMap contributors</div>
+  </section>
+
+  <aside class="side">
+    <section class="section">
+      <h3><span id="scopeName">中彰投・冰箱排面佔有率</span><small id="scopeCount"></small></h3>
+      <div id="coBack"></div>
+      <div class="share-wrap">
+        <svg id="donut" viewBox="-84 -84 168 168" role="img" aria-label="各品牌冰箱排面佔有率"></svg>
+        <div id="coLegend"></div>
+      </div>
+      <div class="kpis">
+        <div class="kpi"><div class="k">拜訪店家</div><div class="v" id="kStores">–</div></div>
+        <div class="kpi"><div class="k">A 級店</div><div class="v" id="kA">–</div></div>
+        <div class="kpi"><div class="k">黃金層佔有</div><div class="v" id="kGold">–</div></div>
+        <div class="kpi"><div class="k">台啤過半店</div><div class="v" id="kWin">–</div></div>
+      </div>
+      <div class="warnbox" id="missNote"></div>
+      <div class="def">依各店各品項「排面數」加總計算；點選圓餅或品牌，看該品牌各品項的排面分布。</div>
+    </section>
+
+    <section class="section">
+      <h3><span id="breakTitle">各區台啤佔有率</span><small class="key"><i style="background:var(--ttl)"></i>台啤<i style="background:var(--comp)"></i>競品</small></h3>
+      <div id="breakdown"></div>
+    </section>
+
+    <section class="section">
+      <h3><span>競品鋪貨率</span><small>冰箱有陳列該品項的店家比例</small></h3>
+      <div id="presence"></div>
+    </section>
+
+    <section class="section">
+      <h3><span>店家清單</span><small id="listCount"></small></h3>
+      <div class="list-tools">
+        <button class="chip on" data-sort="low">佔有率低→高</button>
+        <button class="chip" data-sort="high">高→低</button>
+        <button class="chip" data-sort="facings">排面數</button>
+      </div>
+      <div class="store-list" id="storeList"></div>
+    </section>
+  </aside>
+</main>
+<footer id="foot"></footer>
+
+<div id="tip"></div>
+<div id="modal"><div class="mbox" id="mbox"></div></div>
+<div id="lightbox"><img alt=""><div class="cap"></div></div>
+
+<script>
+const THEMES = [
+  { id: "classic", name: "經典台啤", sw: "linear-gradient(135deg,#096c3c 50%,#085d9f 50%)" },
+  { id: "gold", name: "金牌啤酒", sw: "linear-gradient(135deg,#0b8e38 50%,#bd3a1c 50%)" },
+  { id: "d18", name: "18天生啤酒", sw: "linear-gradient(135deg,#6cbb1f 50%,#0d5a50 50%)" },
+  { id: "one", name: "金牌ONE啤酒", sw: "linear-gradient(135deg,#efb200 50%,#1f8a3c 50%)" },
+];
+const COUNTIES = ["台中市", "彰化縣", "南投縣"];
+const SHORT = { "台中市": "台中區", "彰化縣": "彰化區", "南投縣": "南投區" };
+const TILT = 44 * Math.PI / 180, LAYERS = 12;
+let FOCAL = 2000;
+// 縮圖：photos/s/（列表小頭像）、photos/t/（預覽與照片格子）；點開放大才載原圖。縮圖不存在時改載原圖
+const TH = (p, k = "t") => p.replace("photos/", `photos/${k}/`);
+const thImg = (p, k, attrs = "") => `<img src="${TH(p, k)}" data-full="${p}" onerror="this.onerror=null;this.src=this.dataset.full" loading="lazy" ${attrs}>`;
+const PHOTO_LABEL = { display: "陳列排面", promo: "廣宣佈置", store: "店況照", activity: "TTL 活動辦理紀錄", compact: "競品活動照片", compmerch: "競品其他商化物" };
+/* 品牌（公司）與顏色；品項 → 公司對照來自資料檔 products */
+const CO_VAR = { "台啤": "--ttl", "南聯": "--co-nl", "海尼根": "--co-hk", "麒麟": "--co-kr", "其他": "--co-ot" };
+const coColor = c => css(CO_VAR[c] || "--co-ot");
+let PROD = {};
+/* 競品活動四類（圖示：價格標籤、禮物、骰子、擴音器） */
+const ACTS = [
+  { t: "price", name: "價格促銷", svg: '<path d="M3 12.5V4.6c0-.9.7-1.6 1.6-1.6h7.9L21 11.5 12.5 20z"/><circle cx="7.6" cy="7.6" r="1.4"/><path d="M10.5 15.5l5-5"/>' },
+  { t: "gift", name: "贈品促銷", svg: '<rect x="3.5" y="9" width="17" height="11.5" rx="1"/><path d="M2.5 9h19v-3h-19zM12 6v14.5"/><path d="M12 6c-1.5-3.5-5.5-3.5-5.5-1S10 6 12 6c2 0 5.5 1.5 5.5-1s-4-2.5-5.5 1z"/>' },
+  { t: "game", name: "遊戲促銷", svg: '<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><circle cx="8.3" cy="8.3" r="1.2" fill="currentColor"/><circle cx="15.7" cy="15.7" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="15.7" cy="8.3" r="1.2" fill="currentColor"/><circle cx="8.3" cy="15.7" r="1.2" fill="currentColor"/>' },
+  { t: "other", name: "其他活動", svg: '<path d="M3.5 10v4h3l7 4.5v-13L6.5 10z"/><path d="M17 9a4 4 0 010 6M19.5 6.5a7.5 7.5 0 010 11"/>' },
+];
+
+const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+                set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} } };
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const pct = (a, b) => (a + b) ? a / (a + b) : NaN;
+const fmtP = v => isNaN(v) ? "–" : (v * 100).toFixed(1) + "%";
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+let DATA, TOWNS, COUNTY_FEATS, ALL_COUNTY_FEATS;
+const state = { region: "all", drill: null, office: null, town: null, sort: "low", grade: "", co: null, boardCounty: null };
+const GRADE_NAME = { A: "A 級", B: "B 級", C: "C 級", "-": "未分級" };
+/* 依「店家等級」篩選後的店家（地圖、統計、清單都用這份） */
+const SG = () => !state.grade ? DATA.stores : DATA.stores.filter(s => state.grade === "-" ? !s.grade : s.grade === state.grade);
+
+/* ---------- 主題 ---------- */
+function applyTheme(id) {
+  document.documentElement.dataset.theme = id;
+  store.set("warroom-theme", id);
+  document.querySelectorAll("#themes button").forEach(b => b.classList.toggle("on", b.dataset.id === id));
+  if (DATA) { buildScene(); renderPanel(); }
+}
+document.getElementById("themes").innerHTML = THEMES.map(t =>
+  `<button data-id="${t.id}" title="${t.name}"><span class="swatch" style="background:${t.sw}"></span><span class="t">${t.name}</span></button>`).join("");
+document.getElementById("themes").addEventListener("click", e => { const b = e.target.closest("button"); if (b) applyTheme(b.dataset.id); });
+applyTheme(store.get("warroom-theme") || "classic");
+
+/* ---------- 資料載入 ---------- */
+Promise.all([
+  fetch("data/stores.json", { cache: "no-cache" }).then(r => r.json()),
+  fetch("geo/towns-10t.json").then(r => r.json()),
+]).then(([data, topo]) => {
+  DATA = data;
+  const fix = s => (s || "").replace("臺", "台");
+  TOWNS = topojson.feature(topo, topo.objects.towns).features;
+  TOWNS.forEach(f => { f.properties.COUNTYNAME = fix(f.properties.COUNTYNAME); });
+  ALL_COUNTY_FEATS = topojson.feature(topo, topo.objects.counties).features;
+  ALL_COUNTY_FEATS.forEach(f => { f.properties.COUNTYNAME = fix(f.properties.COUNTYNAME); });
+  COUNTY_FEATS = Object.fromEntries(ALL_COUNTY_FEATS.filter(f => COUNTIES.includes(f.properties.COUNTYNAME)).map(f => [f.properties.COUNTYNAME, f]));
+  placeStores();
+  const r = DATA.range || [];
+  document.getElementById("meta").innerHTML =
+    `資料更新 <span class="num">${DATA.updated}</span><span class="sm-hide"><span class="sep">·</span>拜訪 <span class="num">${(r[0] || "–").slice(5).replace("-", "/")}–${(r[1] || "–").slice(5).replace("-", "/")}</span></span><span class="sep">·</span><span class="live" title="每天 12:15、14:15、16:15、18:15、20:15、21:00">每日 12:15–21:00 定時更新</span>`;
+  document.getElementById("foot").textContent =
+    `資料來源：業務王「即飲通路」店家樣貌問卷；每家店以最新一次問卷的數據呈現（排面、價格、商化物、競品活動），照片並列最新與前一次拜訪。價格看板＝各品項回報價格中最多店家的價格（眾數）。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
+  renderPanel(); buildScene();
+  window.addEventListener("resize", () => { buildScene(); });
+}).catch(err => {
+  document.getElementById("map").innerHTML = `<div class="loading">資料載入失敗：${esc(err.message)}</div>`;
+});
+
+/* 無經緯度（只對到行政區）→ 該行政區中心附近的固定位置 */
+function placeStores() {
+  PROD = Object.fromEntries((DATA.products || []).map(p => [p.name, p]));
+  DATA.companies = DATA.companies || ["台啤", "南聯", "海尼根", "麒麟", "其他"];
+  DATA.stores.forEach(s => {
+    s.facings = s.facings || {}; s.prices = s.prices || {}; s.acts = s.acts || []; s.photos = s.photos || {};
+    s.ttlFacings = 0; s.compFacings = 0;
+    for (const [p, n] of Object.entries(s.facings)) PROD[p]?.ttl ? (s.ttlFacings += n) : (s.compFacings += n);
+    s.ttlGold = (s.gold || [])[0] || 0; s.compGold = (s.gold || [])[1];
+  });
+  const byTown = {};
+  TOWNS.forEach(f => byTown[f.properties.COUNTYNAME + f.properties.TOWNNAME] = f);
+  DATA.stores.forEach((s, i) => {
+    s.share = pct(s.ttlFacings, s.compFacings);   // 台啤 ÷（台啤＋競品）；沒填任何排面 → NaN
+    const f = byTown[s.county + s.town];
+    if (!s.county && f) s.county = f.properties.COUNTYNAME;
+    if (s.lat == null && f) {
+      const [lng, lat] = d3.geoCentroid(f);
+      let h = 0; for (const ch of s.id + s.name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      const ang = (h % 360) * Math.PI / 180, rad = 0.004 + (h % 7) * 0.0012;
+      s.lng = lng + Math.cos(ang) * rad; s.lat = lat + Math.sin(ang) * rad;
+    }
+    // 若 OSM 點落在別的縣市（同名路），改用行政區中心
+    if (s.lat != null && f && s.precision !== "town" && !d3.geoContains(f, [s.lng, s.lat])) {
+      const near = d3.geoDistance([s.lng, s.lat], d3.geoCentroid(f));
+      if (near > 0.0025) { const [lng, lat] = d3.geoCentroid(f); s.lng = lng + (i % 5) * 0.002; s.lat = lat + (i % 3) * 0.002; s.precision = "town"; }
+    }
+  });
+}
+
+/* ---------- 範圍與統計 ---------- */
+function scope() {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  return SG().filter(s => COUNTIES.includes(s.county) && (!c || s.county === c) && (!state.office || s.office === state.office) && (!state.town || s.town === state.town));
+}
+function agg(list) {
+  const v = list.filter(s => !isNaN(s.share)), g = list.filter(s => s.compGold != null);
+  const t = d3.sum(v, s => s.ttlFacings), c = d3.sum(v, s => s.compFacings);
+  return { n: list.length, valid: v.length, missing: list.length - v.length, ttl: t, comp: c, share: pct(t, c),
+    gold: pct(d3.sum(g, s => s.ttlGold), d3.sum(g, s => s.compGold)),
+    a: list.filter(s => s.grade === "A").length,
+    win: v.filter(s => s.share > 0.5).length };
+}
+
+/* 各品牌（公司）與各品項的排面加總 */
+function coAgg(list) {
+  const co = Object.fromEntries(DATA.companies.map(c => [c, 0])), pr = {};
+  list.forEach(s => Object.entries(s.facings).forEach(([p, n]) => { const c = PROD[p]?.co || "其他"; co[c] = (co[c] || 0) + n; pr[p] = (pr[p] || 0) + n; }));
+  return { co, pr, tot: d3.sum(Object.values(co)) };
+}
+/* 品牌堆疊條＋前三名文字（提示框用） */
+function coBar(list) {
+  const A = coAgg(list);
+  if (!A.tot) return `<div class="cotext">未填排面</div>`;
+  const top = DATA.companies.filter(c => A.co[c]).sort((a, b) => A.co[b] - A.co[a]).slice(0, 3);
+  return `<div class="cobar">${DATA.companies.filter(c => A.co[c]).map(c => `<i style="width:${A.co[c] / A.tot * 100}%;background:${coColor(c)}"></i>`).join("")}</div>
+    <div class="cotext">${top.map(c => `<b style="color:${coColor(c)}">${c}</b> ${Math.round(A.co[c] / A.tot * 100)}%`).join("・")}<span style="float:right">${A.tot} 排</span></div>`;
+}
+
+/* ---------- 3D 投影 ---------- */
+let W = 800, H = 600, PAD_T = 0, PAD_B = 0, cam = { k: 1, x: 0, y: 0 }, camTarget = null, svg, timer;
+const CY = () => PAD_T + (H - PAD_T - PAD_B) * 0.56;
+const narrow = () => W < 700;
+const merc = d3.geoMercator().scale(1).translate([0, 0]);
+function tiltPoint(mx, my, c = cam) {
+  const dx = (mx - c.x) * c.k, dy = (my - c.y) * c.k;
+  const z = -dy * Math.sin(TILT), y3 = dy * Math.cos(TILT);
+  const p = FOCAL / (FOCAL + z);
+  return [W / 2 + dx * p, CY() + y3 * p];
+}
+function project(lnglat, c) { const [mx, my] = merc(lnglat); return tiltPoint(mx, my, c); }
+const pathGen = () => d3.geoPath(d3.geoTransform({ point(lon, lat) { const [mx, my] = merc([lon, lat]); this.stream.point(...tiltPoint(mx, my)); } }));
+
+function fitCam(features) {
+  const b = d3.geoPath(merc).bounds({ type: "FeatureCollection", features });
+  const w = b[1][0] - b[0][0], h = b[1][1] - b[0][1];
+  const k = Math.min(W * (narrow() ? 0.9 : 0.84) / w, (H - PAD_T - PAD_B) * 0.8 / (h * Math.cos(TILT)));
+  return { k, x: (b[0][0] + b[1][0]) / 2, y: (b[0][1] + b[1][1]) / 2 + h * 0.03 };
+}
+
+/* ---------- 場景 ---------- */
+let solids = [], elev = {}, elevTarget = {};
+function viewSpec() {
+  if (state.drill) {
+    const towns = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill);
+    const has = new Set(SG().filter(s => s.county === state.drill && (!state.office || s.office === state.office) && (!state.town || s.town === state.town)).map(s => s.town));
+    const focus = towns.filter(f => has.has(f.properties.TOWNNAME));
+    const officeTowns = state.office ? new Set(SG().filter(s => s.county === state.drill && s.office === state.office).map(s => s.town)) : null;
+    const townFeat = state.town ? towns.find(f => f.properties.TOWNNAME === state.town) : null;
+    return { mode: "drill", officeTowns, townFeat, focus: focus.length ? focus : towns, solids: [{ key: "drill", outline: COUNTY_FEATS[state.drill], tops: towns, h: 16 }] };
+  }
+  const sel = state.region !== "all" ? state.region : null;
+  return {
+    mode: "overview",
+    focus: sel ? [COUNTY_FEATS[sel]] : Object.values(COUNTY_FEATS),
+    solids: COUNTIES.map(c => ({ key: c, outline: COUNTY_FEATS[c], tops: [COUNTY_FEATS[c]], h: sel ? (c === sel ? 34 : 8) : 20 })),
+  };
+}
+
+function buildScene(animate = false) {
+  const box = document.getElementById("map").getBoundingClientRect();
+  W = box.width; H = box.height; FOCAL = Math.max(W, H) * 2.2;
+  const spec = viewSpec();
+  updateHead(); renderLegend(spec.mode);
+  if (narrow()) {  // 手機：地圖避開上方標題與下方圖例
+    const card = document.querySelector(".map-card").getBoundingClientRect();
+    PAD_T = document.querySelector(".map-head").getBoundingClientRect().bottom - card.top + 6;
+    PAD_B = card.bottom - document.getElementById("legend").getBoundingClientRect().top + 4;
+  } else { PAD_T = 0; PAD_B = 0; }
+  const target = fitCam(spec.focus);
+  solids = spec.solids;
+  solids.forEach(s => { elevTarget[s.key] = s.h; if (elev[s.key] == null || !animate) elev[s.key] = animate ? 0 : s.h; });
+  const st = scope();
+
+  const root = d3.select("#map").html("").append("svg").attr("viewBox", `0 0 ${W} ${H}`);
+  const defs = root.append("defs");
+
+  // 背景：全台灣（平面）
+  const ctx = root.append("g").attr("class", "ctx");
+  ctx.selectAll("path").data(ALL_COUNTY_FEATS.filter(f => !(spec.mode === "drill" ? f.properties.COUNTYNAME === state.drill : COUNTIES.includes(f.properties.COUNTYNAME))))
+    .join("path").attr("fill", css("--land-dim")).attr("stroke", css("--ctx-stroke")).attr("stroke-width", .6)
+    .style("cursor", d => COUNTIES.includes(d.properties.COUNTYNAME) ? "pointer" : null)
+    .on("click", (e, d) => { if (COUNTIES.includes(d.properties.COUNTYNAME)) drillTo(d.properties.COUNTYNAME); });
+
+  // 立體區塊下方的柔和陰影（總覽）
+  const shadowG = root.append("g").attr("class", "shadows").attr("pointer-events", "none");
+  const solidG = root.append("g");
+  const topC = d3.color(css("--land-top")), top2 = d3.color(css("--land-top-2")), side = d3.color(css("--land-side"));
+  const shareColor = d3.scaleLinear().domain([0.2, 0.8]).range([topC.darker(0.3), top2.brighter(0.2)]).clamp(true).interpolate(d3.interpolateRgb);
+
+  // 排序：選中的最後畫（在最上層）
+  const order = [...solids].sort((a, b) => a.h - b.h);
+  order.forEach(sd => {
+    const g = solidG.append("g").attr("data-key", sd.key);
+    const sides = g.append("g").attr("class", "sides");
+    for (let i = LAYERS; i >= 1; i--) {
+      const col = side.darker((LAYERS - i) / LAYERS * 0.2 + (i === LAYERS ? 0.4 : 0));
+      sides.append("path").datum({ i }).attr("fill", col).attr("stroke", col).attr("stroke-width", 1.2).attr("stroke-linejoin", "round");
+    }
+    const tops = g.append("g").attr("class", "tops");
+    tops.selectAll("path").data(sd.tops).join("path")
+      .attr("fill", d => {
+        if (spec.mode === "drill") {
+          if (spec.officeTowns && !spec.officeTowns.has(d.properties.TOWNNAME)) return css("--land-dim");
+          const tn = d.properties.TOWNNAME;
+          const a = agg(SG().filter(s => s.county === state.drill && s.town === tn && (!state.office || s.office === state.office)));
+          const c = !a.n ? topC.darker(0.6) : isNaN(a.share) ? topC.darker(0.15) : shareColor(a.share);
+          return state.town && state.town !== tn ? d3.interpolateRgb(c, css("--land-dim"))(0.6) : c;  // 選了行政區：其他行政區淡化
+        }
+        const sel = state.region !== "all" ? state.region : null;
+        return !sel || sel === d.properties.COUNTYNAME ? shareColor(agg(SG().filter(s => s.county === d.properties.COUNTYNAME)).share) : topC.darker(0.5);
+      })
+      .attr("stroke", spec.mode === "drill" ? css("--town-edge") : css("--land-edge"))
+      .attr("stroke-width", spec.mode === "drill" ? 1.5 : 1.6).attr("stroke-linejoin", "round")
+      .style("cursor", "pointer")
+      .on("mousemove", (e, d) => spec.mode === "drill" ? showTownTip(e, d) : showCountyTip(e, d))
+      .on("mouseleave", hideTip)
+      .on("click", (e, d) => {
+        if (spec.mode === "drill") { state.town = state.town === d.properties.TOWNNAME ? null : d.properties.TOWNNAME; buildScene(); renderPanel(); }
+        else drillTo(d.properties.COUNTYNAME);
+      });
+    // 點選行政區後才畫道路（只畫在該行政區內），並強調該行政區邊界
+    if (spec.mode === "drill" && spec.townFeat) g.append("g").attr("class", "roads").attr("pointer-events", "none").attr("clip-path", "url(#townClip)");
+    if (spec.mode === "drill" && spec.townFeat) g.append("path").attr("class", "sel-edge").datum(spec.townFeat).attr("fill", "none")
+      .attr("stroke", css("--grade")).attr("stroke-width", 2.6).attr("stroke-linejoin", "round").attr("pointer-events", "none");
+    if (state.region === sd.key || (spec.mode === "drill")) g.select(".tops").attr("filter", null);
+  });
+
+  if (spec.townFeat) defs.append("clipPath").attr("id", "townClip").append("path");
+  // 店家標記
+  const markG = root.append("g").attr("class", "marks");
+  const pinData = spec.mode === "drill" ? st : SG().filter(s => COUNTIES.includes(s.county) && (state.region === "all" || s.county === state.region));
+  const ttlC = css("--ttl"), compC = css("--comp"), acc = css("--accent");
+  const rScale = d3.scaleSqrt().domain([0, d3.max(DATA.stores, s => s.ttlFacings + (s.compFacings || 0)) || 1]).range(narrow() ? [2.5, 7] : [4, 11]);
+  const marks = markG.selectAll("g").data(pinData.filter(s => s.lat != null), s => s.id).join("g").attr("class", "mk");
+  if (spec.mode === "drill") {
+    const sz = d => rScale(d.ttlFacings + (d.compFacings || 0)), halo = css("--halo");
+    marks.filter(d => d.grade === "A").append("circle").attr("r", d => sz(d) + 3).attr("fill", "none")
+      .attr("stroke", css("--grade")).attr("stroke-width", 1.4).attr("pointer-events", "none");
+    marks.append("circle").attr("class", "head").attr("r", sz)
+      .attr("fill", d => isNaN(d.share) ? css("--panel-solid") : d.share >= 0.5 ? ttlC : compC)
+      .attr("stroke", d => isNaN(d.share) ? css("--text") : halo).attr("stroke-width", d => isNaN(d.share) ? 1.2 : 1.1)
+      .attr("stroke-dasharray", d => isNaN(d.share) ? "2 2" : null)
+      .style("cursor", "pointer")
+      .on("mouseenter mousemove", (e, d) => showStoreTip(e, d)).on("mouseleave", hideTip)
+      .on("click", (e, d) => openStore(d));
+  } else {
+    marks.append("circle").attr("r", 2.2).attr("fill", d => d.share >= 0.5 ? ttlC : css("--text")).attr("opacity", .75).attr("pointer-events", "none");
+  }
+
+  svg = { root, solidG, shadowG, marks, spec };
+  if (spec.townFeat) { loadRoads(state.drill); buildRoadLayer(); }
+  document.getElementById("roadLabels").innerHTML = "";
+  enableZoom(root, target);
+  // 鏡頭動畫
+  if (timer) timer.stop();
+  if (animate && camTarget) {
+    const from = { ...cam }, iz = d3.interpolate(from, target), e0 = { ...elev };
+    timer = d3.timer(t => {
+      const u = d3.easeCubicInOut(Math.min(1, t / 850));
+      cam = iz(u);
+      solids.forEach(s => elev[s.key] = (e0[s.key] || 0) + (elevTarget[s.key] - (e0[s.key] || 0)) * u);
+      draw();
+      if (u >= 1) timer.stop();
+    });
+  } else { cam = target; draw(); }
+  camTarget = target;
+  renderLabels();
+}
+
+/* 滑鼠滾輪縮放、拖曳平移、雙擊重設 */
+let dragged = false, dragStart = null, pinch = null;
+const pts = new Map();
+window.addEventListener("pointermove", e => {
+  if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pinch && pts.size === 2) {
+    const [a, b] = [...pts.values()], r = pinch.node.getBoundingClientRect();
+    const f = (pinch.k0 * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d0) / cam.k;
+    zoomAt((a.x + b.x) / 2 - r.left, (a.y + b.y) / 2 - r.top, f);
+    return;
+  }
+  if (!dragStart) return;
+  const dx = e.clientX - dragStart.x, dy = e.clientY - dragStart.y;
+  if (!dragged && Math.hypot(dx, dy) < 5) return;
+  dragged = true; hideTip(); dragStart.node.style.cursor = "grabbing";
+  cam = { k: dragStart.cam.k, x: dragStart.cam.x - dx / cam.k, y: dragStart.cam.y - dy / (cam.k * Math.cos(TILT)) };
+  draw();
+});
+const endPtr = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (dragStart) dragStart.node.style.cursor = ""; dragStart = null; };
+window.addEventListener("pointerup", endPtr);
+window.addEventListener("pointercancel", endPtr);
+function enableZoom(root, home) {
+  const node = root.node();
+  node.addEventListener("wheel", e => {
+    e.preventDefault();
+    if (timer) timer.stop();
+    const r = node.getBoundingClientRect(), sx = e.clientX - r.left, sy = e.clientY - r.top;
+    const k0 = cam.k, k1 = Math.max(home.k * 0.6, Math.min(home.k * 10, k0 * Math.exp(-e.deltaY * 0.0015)));
+    const yf = Math.cos(TILT);
+    zoomAt(sx, sy, k1 / k0, home);
+  }, { passive: false });
+  node.addEventListener("pointerdown", e => {
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pts.size === 2) {  // 雙指縮放
+      const [a, b] = [...pts.values()];
+      pinch = { d0: Math.hypot(a.x - b.x, a.y - b.y), k0: cam.k, node };
+      dragStart = null; dragged = true;
+    } else { dragStart = { x: e.clientX, y: e.clientY, cam: { ...cam }, node }; dragged = false; }
+  });
+  node.addEventListener("click", e => { if (dragged) { e.stopPropagation(); dragged = false; } }, true);
+  node.addEventListener("dblclick", () => { cam = { ...home }; draw(); });
+}
+
+function draw() {
+  const path = pathGen();
+  svg.solidG.selectAll(":scope > g").each(function () {
+    const key = this.dataset.key, sd = solids.find(s => s.key === key), h = elev[key] || 0;
+    const outline = path(sd.outline);
+    d3.select(this).selectAll(".sides path").attr("d", outline).attr("transform", d => `translate(0,${-h * (d.i - 1) / LAYERS})`);
+    d3.select(this).selectAll(".tops path").attr("d", path).attr("transform", `translate(0,${-h})`);
+    d3.select(this).select(".shine").attr("d", outline).attr("transform", `translate(0,${-h})`);
+    d3.select(this).select(".sel-edge").attr("d", path).attr("transform", `translate(0,${-h})`);
+  });
+  svg.shadowG.selectAll("path").attr("d", d => path(d.outline)).attr("transform", d => `translate(0,${12 + (elev[d.key] || 0) * .3})`);
+  if (svg.spec.townFeat) { svg.root.select("#townClip path").attr("d", path(svg.spec.townFeat)); drawRoads(); }
+  const h = svg.spec.mode === "drill" ? (elev.drill || 0) : null;
+  svg.marks.attr("transform", d => {
+    const [x, y] = project([d.lng, d.lat]);
+    return `translate(${x},${y - (h != null ? h : (elev[d.county] || 0))})`;
+  });
+  positionLabels();
+  if (svg.spec.townFeat) placeRoadLabels();
+}
+
+/* ---------- 道路底圖（OpenStreetMap，依縮放程度顯示不同等級） ---------- */
+const ROAD_FILE = { "台中市": "taichung", "彰化縣": "changhua", "南投縣": "nantou" };
+// c 等級：0 國道 1 省道/快速 2 主要 3 次要 4 一般 5 鄉間 8 高鐵 9 台鐵；min = 每公里幾像素以上才顯示
+const ROAD_STYLE = [
+  { c: 6, col: "--road-minor", w: .55, min: 75, op: .55 },
+  { c: 5, col: "--road-minor", w: .6, min: 55, op: .7 },
+  { c: 4, col: "--road-minor", w: .85, min: 26 },
+  { c: 3, col: "--road-minor", w: 1.15, min: 13, op: 1 },
+  { c: 9, col: "--rail", w: 1.1, min: 0, dash: "6 4", op: .75 },
+  { c: 8, col: "--rail", w: 1.5, min: 0, dash: "10 3", op: .85 },
+  { c: 2, col: "--road-major", w: 1.35, min: 0, cased: true, op: .9 },
+  { c: 1, col: "--road-major", w: 2.1, min: 0, cased: true },
+  { c: 0, col: "--road-hwy", w: 2.7, min: 0, cased: true },
+];
+const RS = Object.fromEntries(ROAD_STYLE.map(r => [r.c, r]));
+const LABEL_MIN = { 0: 9, 1: 16, 2: 24, 3: 42, 4: 75, 5: 120, 6: 170 };
+const MINOR_AT = 60;  // 每公里像素數達此值才載入巷弄
+const ROADS = {}, roadReq = {};
+function loadRoads(county, minor = false) {
+  const key = county + (minor ? "-minor" : "");
+  if (ROADS[key] || roadReq[key] || !ROAD_FILE[county]) return;
+  roadReq[key] = fetch(`geo/roads-${ROAD_FILE[county]}${minor ? "-minor" : ""}.json`).then(r => r.ok ? r.json() : null).then(js => {
+    if (!js) return;
+    const [ox, oy] = js.o, S = js.s;
+    ROADS[key] = js.w.map(w => {
+      const n = (w.length - 2) / 2, xy = new Float64Array(n * 2);
+      let x = w[2], y = w[3], x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+      for (let i = 0; i < n; i++) {
+        if (i) { x += w[2 + i * 2]; y += w[3 + i * 2]; }
+        const [mx, my] = merc([ox + x / S, oy + y / S]);
+        xy[i * 2] = mx; xy[i * 2 + 1] = my;
+        if (mx < x0) x0 = mx; if (mx > x1) x1 = mx; if (my < y0) y0 = my; if (my > y1) y1 = my;
+      }
+      return { c: w[0], name: w[1] >= 0 ? js.n[w[1]] : "", xy, b: [x0, y0, x1, y1] };
+    });
+    if (svg && svg.spec.mode === "drill" && state.drill === county) { buildRoadLayer(); draw(); }
+  }).catch(() => {});
+}
+function buildRoadLayer() {
+  const g = svg.solidG.select(".roads");
+  if (g.empty()) return;
+  g.html("");
+  if (!ROADS[state.drill]) return;
+  // 先畫一般道路與鐵路，再畫主要道路的外框，最後畫主要道路本體（交會處較乾淨）
+  const order = [6, 5, 4, 3, 9, 8];
+  order.forEach(c => g.append("path").attr("data-c", c).attr("class", "rd"));
+  [2, 1, 0].forEach(c => g.append("path").attr("data-c", c).attr("class", "rd-case"));
+  [2, 1, 0].forEach(c => g.append("path").attr("data-c", c).attr("class", "rd"));
+  g.selectAll("path").attr("fill", "none").attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
+  g.selectAll("path.rd").each(function () { const st = RS[this.dataset.c]; d3.select(this).attr("stroke", css(st.col)).attr("stroke-opacity", st.op ?? 1).attr("stroke-dasharray", st.dash || null); });
+  g.selectAll("path.rd-case").attr("stroke", css("--road-case"));
+}
+function unTilt(sx, sy) {
+  const y3p = sy - CY(), dxp = sx - W / 2, sT = Math.sin(TILT), cT = Math.cos(TILT);
+  const dy = y3p * FOCAL / (cT * FOCAL + y3p * sT), p = FOCAL / (FOCAL - dy * sT);
+  return [cam.x + dxp / p / cam.k, cam.y + dy / cam.k];
+}
+let roadCands = [], townRings = null, townRingsFor = null;
+/* 點是否在選定的行政區內（麥卡托座標） */
+function inTown(mx, my) {
+  const f = svg.spec.townFeat;
+  if (townRingsFor !== f) {
+    townRingsFor = f;
+    const polys = f.geometry.type === "Polygon" ? [f.geometry.coordinates] : f.geometry.coordinates;
+    townRings = polys.map(pg => pg[0].map(c => merc(c)));
+    townRings.b = d3.geoPath(merc).bounds(f);
+  }
+  const b = townRings.b;
+  if (mx < b[0][0] || mx > b[1][0] || my < b[0][1] || my > b[1][1]) return false;
+  return townRings.some(r => d3.polygonContains(r, [mx, my]));
+}
+function drawRoads() {
+  const g = svg.solidG.select(".roads"), base = ROADS[state.drill];
+  roadCands = [];
+  if (g.empty() || !base) return;
+  if (cam.k / 5820 >= MINOR_AT) loadRoads(state.drill, true);
+  const R = ROADS[state.drill + "-minor"] && cam.k / 5820 >= RS[6].min ? base.concat(ROADS[state.drill + "-minor"]) : base;
+  const h = elev.drill || 0, m = 60;
+  const cs = [[-m, -m], [W + m, -m], [-m, H + m], [W + m, H + m]].map(([x, y]) => unTilt(x, y + h));
+  const vb = [d3.min(cs, c => c[0]), d3.min(cs, c => c[1]), d3.max(cs, c => c[0]), d3.max(cs, c => c[1])];
+  const pxkm = cam.k / 5820, wf = Math.max(.8, Math.min(2.6, Math.pow(pxkm / 10, .38)));
+  const ds = {};
+  for (const r of R) {
+    const st = RS[r.c];
+    if (!st || pxkm < st.min) continue;
+    if (r.b[2] < vb[0] || r.b[0] > vb[2] || r.b[3] < vb[1] || r.b[1] > vb[3]) continue;
+    const xy = r.xy, n = xy.length / 2, lab = r.name && pxkm >= (LABEL_MIN[r.c] ?? 1e9);
+    let d = "", lx = -1e9, ly = -1e9;
+    const on = lab ? [] : null;
+    for (let i = 0; i < n; i++) {
+      const [sx, sy] = tiltPoint(xy[i * 2], xy[i * 2 + 1]);
+      if (i && i < n - 1 && Math.abs(sx - lx) + Math.abs(sy - ly) < 1.4) continue;
+      d += (i ? "L" : "M") + sx.toFixed(1) + " " + sy.toFixed(1);
+      lx = sx; ly = sy;
+      if (on && sx > 30 && sx < W - 30 && sy - h > 30 && sy - h < H - 30 && inTown(xy[i * 2], xy[i * 2 + 1])) on.push(sx, sy - h);
+    }
+    ds[r.c] = (ds[r.c] || "") + d;
+    if (on && on.length >= 4) roadCands.push({ r, on });
+  }
+  g.attr("transform", `translate(0,${-h})`);
+  g.selectAll("path").each(function () {
+    const c = +this.dataset.c, st = RS[c], isCase = this.classList.contains("rd-case");
+    d3.select(this).attr("d", ds[c] || null).attr("stroke-width", (st.w + (isCase ? 1.6 : 0)) * wf);
+  });
+}
+/* 道路名稱：沿道路方向擺放，避開行政區名稱與彼此 */
+function placeRoadLabels() {
+  const box = document.getElementById("roadLabels");
+  if (!roadCands.length) { box.innerHTML = ""; return; }
+  const mr = document.getElementById("map").getBoundingClientRect();
+  const ui = [...document.querySelectorAll(".map-head > *, .zoom-btns, #legend")].map(e => e.getBoundingClientRect()).filter(r => r.width);
+  const taken = [...placedLabels, ...ui].map(r => ({ l: r.left - mr.left - 4, r: r.right - mr.left + 4, t: r.top - mr.top - 4, b: r.bottom - mr.top + 4 }));
+  const seen = {}, out = [];
+  roadCands.sort((a, b) => a.r.c - b.r.c || b.on.length - a.on.length);
+  for (const { r, on } of roadCands) {
+    if (out.length > 45) break;
+    const k = Math.floor(on.length / 4) * 2, x = on[k], y = on[k + 1];
+    const x2 = on[Math.min(on.length - 2, k + 2)], y2 = on[Math.min(on.length - 1, k + 3)];
+    const x0 = on[Math.max(0, k - 2)], y0 = on[Math.max(1, k - 1)];
+    let a = Math.atan2(y2 - y0, x2 - x0) * 180 / Math.PI;
+    if (a > 90) a -= 180; if (a < -90) a += 180;
+    const shield = r.c === 0, txt = shield ? r.name.replace(/高速公路$/, "高").replace(/^國道/, "國") : r.name;
+    if ((seen[txt] || []).some(p => Math.hypot(p[0] - x, p[1] - y) < 320)) continue;
+    const wpx = txt.length * (shield ? 10.5 : 11) + 10, hpx = 15, rad = shield ? 0 : a * Math.PI / 180;
+    const bw = Math.abs(Math.cos(rad)) * wpx + Math.abs(Math.sin(rad)) * hpx, bh = Math.abs(Math.sin(rad)) * wpx + Math.abs(Math.cos(rad)) * hpx;
+    const bb = { l: x - bw / 2, r: x + bw / 2, t: y - bh / 2, b: y + bh / 2 };
+    if (taken.some(o => bb.l < o.r && bb.r > o.l && bb.t < o.b && bb.b > o.t)) continue;
+    taken.push(bb); (seen[txt] = seen[txt] || []).push([x, y]);
+    out.push(`<div class="road-label${shield ? " shield" : ""}" style="left:${x.toFixed(0)}px;top:${y.toFixed(0)}px;--a:${a.toFixed(0)}deg">${esc(txt)}</div>`);
+  }
+  box.innerHTML = out.join("");
+}
+
+/* ---------- 地圖標籤 ---------- */
+let labelData = [];
+function renderLabels() {
+  const L = document.getElementById("labels");
+  const spec = svg.spec;
+  if (spec.mode === "overview") {
+    labelData = COUNTIES.filter(c => state.region === "all" || state.region === c).map(c => {
+      const a = agg(SG().filter(s => s.county === c));
+      return { key: c, prio: a.n, at: d3.geoCentroid(COUNTY_FEATS[c]), html: `<b>${SHORT[c]}</b><div class="pct" style="color:${a.share >= 0.5 ? "var(--ttl)" : "var(--text)"}">${fmtP(a.share)}</div><div class="sub">${a.n} 家${a.missing ? `・${a.missing} 家未填` : ""}</div>`, cls: "region-label" + (narrow() ? " compact" : "") };
+    });
+  } else {
+    const st = scope();
+    const ot = svg.spec.officeTowns;
+    labelData = TOWNS.filter(f => f.properties.COUNTYNAME === state.drill && (!ot || ot.has(f.properties.TOWNNAME))).map(f => {
+      const n = st.filter(s => s.town === f.properties.TOWNNAME).length;
+      return { key: f.properties.TOWNNAME, prio: n, at: d3.geoCentroid(f), html: f.properties.TOWNNAME.replace(/[區鎮鄉市]$/, "") + (n ? `<span class="n">${n}</span>` : ""), cls: "town-label" + (n ? " has" : "") };
+    });
+  }
+  L.innerHTML = labelData.map((d, i) => `<div class="${d.cls}" data-i="${i}">${d.html}</div>`).join("");
+  positionLabels();
+}
+function positionLabels() {
+  const els = document.querySelectorAll("#labels > div");
+  els.forEach(el => {
+    const d = labelData[+el.dataset.i]; if (!d) return;
+    const [x, y] = project(d.at);
+    const h = svg.spec.mode === "drill" ? (elev.drill || 0) : (elev[d.key] || 0);
+    el.style.left = x + "px"; el.style.top = (y - h - (svg.spec.mode === "overview" ? 8 : 0)) + "px";
+  });
+  placedLabels = resolveLabels(els);
+}
+let placedLabels = [];
+/* 標籤避免重疊：縣市卡片上下錯開，行政區名稱重疊就隱藏較不重要的 */
+function resolveLabels(els) {
+  const items = [...els].map(el => ({ el, d: labelData[+el.dataset.i] })).filter(o => o.d)
+    .sort((a, b) => (b.d.prio || 0) - (a.d.prio || 0));
+  const placed = [];
+  const hit = r => placed.some(p => r.left < p.right + 2 && r.right > p.left - 2 && r.top < p.bottom + 2 && r.bottom > p.top - 2);
+  items.forEach(({ el }) => {
+    el.classList.remove("hidden", "moved");
+    let r = el.getBoundingClientRect();
+    if (el.classList.contains("region-label")) {
+      const top0 = parseFloat(el.style.top), step = r.height + 4;
+      for (let t = 1; t <= 6 && hit(r); t++) {
+        el.style.top = (top0 + (t % 2 ? 1 : -1) * Math.ceil(t / 2) * step) + "px";
+        el.classList.add("moved");
+        r = el.getBoundingClientRect();
+      }
+    } else if (hit(r)) { el.classList.add("hidden"); return; }
+    placed.push(r);
+  });
+  return placed;
+}
+function renderLegend(mode) {
+  document.getElementById("legend").innerHTML = `
+    <div class="row">區塊顏色＝台啤佔有率</div>
+    <div class="row"><span>20%</span><span class="bar" style="background:linear-gradient(90deg,${d3.color(css("--land-top")).darker(.3)},${d3.color(css("--land-top-2")).brighter(.2)})"></span><span>80%</span></div>
+    ${mode === "drill" ? `<div class="row"><span class="it"><span class="dot" style="background:var(--ttl)"></span> 台啤過半</span><span class="it"><span class="dot" style="background:var(--comp)"></span> 競品過半</span><span class="it"><span class="dot" style="box-shadow:0 0 0 1.5px var(--panel-solid),0 0 0 3px var(--grade);margin:0 3px"></span> A 級店</span><span class="it"><span class="dot" style="border:1px dashed var(--text)"></span> 未填排面</span></div><div class="row hide-sm">圓點大小＝冰箱總排面數</div>
+    ${state.town ? `<div class="row hide-sm"><span class="it"><span class="road" style="background:var(--road-hwy)"></span>國道</span><span class="it"><span class="road" style="background:var(--road-major)"></span>省道・主要道路</span><span class="it"><span class="road" style="background:repeating-linear-gradient(90deg,var(--rail) 0 5px,transparent 5px 8px)"></span>鐵路</span></div>` : ""}` : ""}`;
+}
+function updateHead() {
+  const t = document.getElementById("mapTitle"), p = document.getElementById("mapHint"), b = document.getElementById("backBtn");
+  if (state.drill) {
+    t.textContent = SHORT[state.drill] + (state.office ? "・" + state.office.replace("營業所", "所") : "") + (state.town ? "・" + state.town : "") + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "");
+    p.textContent = state.office ? `${state.office}轄區（依問卷店家所在行政區）；滑鼠移到圓點可預覽照片` : "滑鼠移到店家圓點可預覽照片，點擊看完整資料；點行政區可篩選";
+    b.style.display = "inline-block";
+    b.textContent = state.town ? `← 返回${state.office || SHORT[state.drill] + "全區"}` : state.office ? `← 返回${SHORT[state.drill]}全區` : "← 返回中彰投";
+  } else {
+    t.textContent = (state.region === "all" ? "中彰投" : SHORT[state.region]) + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "");
+    p.textContent = state.region === "all" ? "點擊地圖上的縣市區塊，展開店家分布" : `點擊${SHORT[state.region]}區塊，展開店家地圖`;
+    b.style.display = state.region === "all" ? "none" : "inline-block";
+    b.textContent = "← 返回中彰投";
+  }
+}
+
+/* ---------- 互動 ---------- */
+function drillTo(county, office = null) {
+  state.drill = county; state.region = county; state.office = office; state.town = null; state.boardCounty = county;
+  document.getElementById("region").value = county;
+  syncOffice(); buildScene(true); renderPanel();
+}
+/* 第二層選單：營業所（依問卷資料中各所在該縣市的店家） */
+function syncOffice() {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  const wrap = document.getElementById("officeWrap"), sel = document.getElementById("office");
+  wrap.style.display = c ? "" : "none";
+  if (!c) return;
+  const cnt = d3.rollup(SG().filter(s => s.county === c && s.office), v => v.length, s => s.office);
+  const offices = [...new Set(DATA.stores.filter(s => s.county === c && s.office).map(s => s.office))].sort((a, b) => (cnt.get(b) || 0) - (cnt.get(a) || 0));
+  sel.innerHTML = `<option value="">全部營業所</option>` + offices.map(o => `<option value="${esc(o)}">${esc(o.replace("營業所", "所"))}（${cnt.get(o) || 0}）</option>`).join("");
+  sel.value = state.office || "";
+}
+document.getElementById("region").addEventListener("change", e => {
+  const v = e.target.value;
+  if (v !== "all") return drillTo(v);  // 選縣市 = 直接展開該縣市詳細地圖（和點地圖一樣）
+  state.region = "all"; state.drill = null; state.office = null; state.town = null;
+  syncOffice(); buildScene(true); renderPanel();
+});
+document.getElementById("grade").addEventListener("change", e => {
+  state.grade = e.target.value;
+  if (state.town && !SG().some(s => s.county === state.drill && s.town === state.town)) state.town = null;
+  syncOffice(); buildScene(); renderPanel();
+});
+document.getElementById("office").addEventListener("change", e => {
+  const c = state.drill || state.region;
+  drillTo(c, e.target.value || null);
+});
+document.getElementById("backBtn").addEventListener("click", () => {
+  if (state.town) state.town = null;
+  else if (state.office) state.office = null;
+  else if (state.drill || state.region !== "all") { state.drill = null; state.region = "all"; document.getElementById("region").value = "all"; }
+  syncOffice(); buildScene(true); renderPanel();
+});
+function zoomAt(sx, sy, f, home = camTarget) {
+  if (timer) timer.stop();
+  const k0 = cam.k, k1 = Math.max(home.k * 0.6, Math.min(home.k * 12, k0 * f)), yf = Math.cos(TILT);
+  const mx = cam.x + (sx - W / 2) / k0, my = cam.y + (sy - CY()) / (k0 * yf);
+  cam = { k: k1, x: mx - (sx - W / 2) / k1, y: my - (sy - CY()) / (k1 * yf) };
+  draw();
+}
+document.getElementById("zIn").addEventListener("click", () => zoomAt(W / 2, CY(), 1.5));
+document.getElementById("zOut").addEventListener("click", () => zoomAt(W / 2, CY(), 1 / 1.5));
+document.getElementById("zHome").addEventListener("click", () => { if (camTarget) { cam = { ...camTarget }; draw(); } });
+
+/* ---------- Tooltip ---------- */
+const tip = document.getElementById("tip");
+function placeTip(e) {
+  const r = tip.getBoundingClientRect();
+  let x = e.clientX + 16, y = e.clientY + 16;
+  if (x + r.width > innerWidth - 8) x = e.clientX - r.width - 16;
+  if (y + r.height > innerHeight - 8) y = Math.max(8, innerHeight - r.height - 8);
+  tip.style.left = x + "px"; tip.style.top = y + "px";
+}
+function hideTip() { tip.classList.remove("show"); }
+function shareBlock(a, label = "") {
+  const m = a.missing ? `<div class="warn">${a.missing} 家競品排面未填，未計入</div>` : "";
+  if (isNaN(a.share)) return `<div class="share"><span style="color:var(--ttl)">台啤 ${a.ttl}${label}</span><span style="color:var(--muted)">競品排面未填</span></div>`;
+  return m + `<div class="share"><span style="color:var(--ttl)">台啤 ${a.ttl}${label}・${fmtP(a.share)}</span><span style="color:var(--muted)">競品 ${a.comp}${label}</span></div>
+  <div class="mini"><i style="width:${(a.share || 0) * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i></div>`;
+}
+let tipKey = null;
+function showStoreTip(e, s) {
+  if (tipKey !== s.id) {
+    tipKey = s.id;
+    const ph = (s.photos.display || s.photos.store || s.photos.promo || s.photos.activity || [])[0];
+    tip.innerHTML = `<div class="ph" style="${ph ? `background-image:url('${TH(ph)}')` : ""}">${ph ? "" : "無照片"}</div>
+      <div class="bd"><div class="tt">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}</div>
+      <div class="meta">${esc(s.town)}・${esc(s.sales)}・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共 ${s.visits} 次）` : ""}</div>
+      ${coBar([s])}${s.acts.length ? `<div class="warn">競品活動：${esc(s.acts.map(a => a.text).join("；"))}</div>` : ""}
+      ${s.precision === "door" ? "" : `<div class="warn">定位精度：${s.precision === "street" ? "路段" : "行政區（約略位置）"}</div>`}</div>`;
+  }
+  tip.classList.add("show"); placeTip(e);
+}
+function showCountyTip(e, f) {
+  const c = f.properties.COUNTYNAME, a = agg(SG().filter(s => s.county === c));
+  tipKey = "c" + c;
+  tip.innerHTML = `<div class="bd"><div class="tt">${SHORT[c]}</div><div class="meta">${a.n} 家店・A 級 ${a.a} 家・台啤 ${fmtP(a.share)}・點擊展開店家地圖</div>${coBar(SG().filter(s => s.county === c))}</div>`;
+  tip.classList.add("show"); placeTip(e);
+}
+function showTownTip(e, f) {
+  const t = f.properties.TOWNNAME, a = agg(SG().filter(s => s.county === state.drill && s.town === t && (!state.office || s.office === state.office)));
+  tipKey = "t" + t;
+  const tl = SG().filter(s => s.county === state.drill && s.town === t && (!state.office || s.office === state.office));
+  tip.innerHTML = `<div class="bd"><div class="tt">${t}</div>${a.n ? `<div class="meta">${a.n} 家店・台啤 ${fmtP(a.share)}・點擊篩選</div>${coBar(tl)}` : `<div class="meta">尚無問卷資料</div>`}</div>`;
+  tip.classList.add("show"); placeTip(e);
+}
+
+/* ---------- 店家詳細 ---------- */
+const modal = document.getElementById("modal"), lb = document.getElementById("lightbox");
+let modalBack = null;   // 從活動清單點進店家時，可返回清單
+function openStore(s, back = null) {
+  hideTip(); modalBack = back;
+  // 每類照片：本次（左）｜前次拜訪（右）並排，看排面變化
+  const md = d => d ? d.slice(5).replace("-", "/") : "";
+  const imgs = (ps, label, d) => `<div class="imgs">${ps.map(p => thImg(p, "t", `alt="${label}" data-cap="${label}・${md(d)}"`)).join("")}</div>`;
+  const prev = s.prev || {};
+  const gal = Object.keys(PHOTO_LABEL).filter(k => s.photos[k]?.length || prev[k]?.p?.length).map(k => {
+    const now = s.photos[k]?.length ? imgs(s.photos[k], PHOTO_LABEL[k], s.visit) : '<div class="none">本次沒有拍</div>';
+    if (!prev[k]?.p?.length) return `<h4>${PHOTO_LABEL[k]}</h4><div class="dt"><b>${md(s.visit)}</b>本次</div>${now}`;
+    return `<h4>${PHOTO_LABEL[k]}</h4><div class="cmp"><div><div class="dt"><b>${md(s.visit)}</b>本次</div>${now}</div>`
+      + `<div class="old"><div class="dt"><b>${md(prev[k].d)}</b>前次</div>${imgs(prev[k].p, PHOTO_LABEL[k], prev[k].d)}</div></div>`;
+  }).join("");
+  // 品項標籤：名稱＋排面數＋佔本店排面比例＋售價
+  const tot = s.ttlFacings + s.compFacings;
+  const order = (DATA.products || []).map(p => p.name);
+  const tags = ttl => order.filter(p => PROD[p].ttl === ttl && (s.facings[p] || s.prices[p])).map(p => {
+    const n = s.facings[p] || 0, co = PROD[p].co;
+    return `<span class="tag${ttl ? " ttl" : ""}${n ? "" : " dim"}">${ttl ? "" : `<span class="cod" style="background:${coColor(co)}"></span>`}${esc(p)}${n ? `<b>${n}</b>排<span class="sh">${tot ? Math.round(n / tot * 100) : 0}%</span>` : `<span class="sh">未陳列</span>`}${s.prices[p] ? `<span class="pr">$${s.prices[p]}</span>` : ""}</span>`;
+  }).join("");
+  const actName = Object.fromEntries(ACTS.map(a => [a.t, a.name]));
+  const backBtn = modalBack ? `<button class="mback" id="mback">← 返回${esc(modalBack.label)}</button>` : "";
+  document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>${backBtn}
+    <h2>${s.grade ? `<span class="grade ${s.grade}">${s.grade}級</span>` : ""}${esc(s.name)}</h2>
+    <div class="meta">${esc(s.address)}${s.phone ? "・" + esc(s.phone) : ""}</div>
+    <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共拜訪 ${s.visits} 次；數據為最新一次，照片並列本次與前次）` : ""}</div>
+    <div class="mgrid">
+      <div class="kpi"><div class="k">台啤排面佔有率</div><div class="v" style="color:var(--ttl)">${fmtP(s.share)}</div></div>
+      <div class="kpi"><div class="k">台啤 / 總排面</div><div class="v">${s.ttlFacings} / ${tot}</div></div>
+      <div class="kpi"><div class="k">黃金層 台啤 / 競品</div><div class="v">${s.ttlGold} / ${s.compGold ?? "未填"}</div></div>
+      <div class="kpi"><div class="k">座位數・冰箱(單/雙/三門)</div><div class="v">${s.seats || "–"}・${s.noFridge ? "無對外" : (s.fridges || []).join("/")}</div></div>
+    </div>
+    <div style="margin-bottom:14px">${coBar([s])}</div>
+    <div class="items">
+      <div class="row"><span class="lab">台啤陳列：</span>${tags(true) || "—"}${s.otherTTL ? `<span class="tag">其他：${esc(s.otherTTL)}</span>` : ""}</div>
+      <div class="row"><span class="lab">競品陳列：</span>${s.noComp ? "無競品" : (tags(false) || "—")}${s.otherComp ? `<span class="tag">其他：${esc(s.otherComp)}</span>` : ""}</div>
+      <div class="row"><span class="lab">TTL 商化物：</span><span class="merch">${esc((s.merch?.ttl || []).join("、")) || "無"}</span></div>
+      <div class="row"><span class="lab">競品商化物：</span><span class="merch">${esc((s.merch?.comp || []).join("、")) || "無"}</span></div>
+      ${s.acts.length ? `<div class="row"><span class="lab">競品活動：</span>${s.acts.map(a => `<div class="actline">${actName[a.t]}｜${esc(a.text)}</div>`).join("")}</div>` : ""}
+      ${s.note ? `<div class="row"><span class="lab">回報事項：</span>${esc(s.note)}</div>` : ""}
+    </div>
+    <div class="gallery">${gal || '<p class="meta">此筆問卷沒有照片</p>'}</div>`;
+  modal.classList.add("show");
+}
+modal.addEventListener("click", e => {
+  if (e.target === modal || e.target.closest(".mclose")) { modal.classList.remove("show"); return; }
+  if (e.target.closest("#mback") && modalBack) { modalBack.fn(); return; }
+  const sb = e.target.closest("[data-store]");
+  if (sb) { const st = DATA.stores.find(x => x.id === sb.dataset.store); if (st) openStore(st, { label: sb.dataset.back, fn: () => openActs(sb.dataset.t) }); return; }
+  if (e.target.tagName === "IMG") { lb.querySelector("img").src = e.target.dataset.full || e.target.src; lb.querySelector(".cap").textContent = e.target.dataset.cap || ""; lb.classList.add("show"); }
+});
+lb.addEventListener("click", () => lb.classList.remove("show"));
+document.addEventListener("keydown", e => { if (e.key === "Escape") { lb.classList.contains("show") ? lb.classList.remove("show") : modal.classList.remove("show"); } });
+
+/* ---------- 右側面板 ---------- */
+const STILL = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function tweenText(id, val, fmt) {
+  const el = document.getElementById(id);
+  if (val == null || isNaN(val)) { el.textContent = "–"; el.dataset.v = ""; return; }
+  const from = el.dataset.v === undefined || el.dataset.v === "" ? 0 : +el.dataset.v;
+  el.dataset.v = val;
+  if (STILL || from === val) { el.textContent = fmt(val); return; }
+  const t0 = performance.now(), D = 650, ease = d3.easeCubicOut;
+  const step = now => { if (+el.dataset.v !== val) return;
+    const k = Math.min(1, (now - t0) / D), v = from + (val - from) * ease(k);
+    el.textContent = fmt(Number.isInteger(val) && k < 1 ? Math.round(v) : (k < 1 ? v : val)); if (k < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function scopeLabel() {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  return (c ? SHORT[c] : "中彰投") + (state.office ? "・" + state.office : "") + (state.town ? "・" + state.town : "") + (state.grade ? "・" + GRADE_NAME[state.grade] + "店" : "");
+}
+function renderPanel() {
+  const st = scope(), a = agg(st);
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  document.getElementById("scopeName").textContent = scopeLabel() + "・冰箱排面佔有率";
+  document.getElementById("scopeCount").textContent = `${a.n} 家`;
+  const pf = v => (v * 100).toFixed(1) + "%";
+  renderShare(st);
+  tweenText("kStores", a.n, v => Math.round(v));
+  tweenText("kA", a.a, v => Math.round(v));
+  tweenText("kGold", a.gold, pf);
+  tweenText("kWin", a.valid ? a.win / a.valid : NaN, v => Math.round(v * 100) + "%");
+  const miss = document.getElementById("missNote");
+  miss.classList.toggle("show", a.missing > 0);
+  miss.innerHTML = a.missing ? `<b>${a.missing} 家沒有填排面</b>（${esc(st.filter(s => isNaN(s.share)).map(s => s.name).join("、"))}），不列入佔有率。` : "";
+
+  // 分區（台啤 vs 競品）
+  let groups;
+  if (c && state.office) {
+    document.getElementById("breakTitle").textContent = `${state.office}各行政區台啤佔有率（點擊篩選）`;
+    groups = d3.groups(SG().filter(s => s.county === c && s.office === state.office), s => s.town).map(([k, v]) => ({ k, ...agg(v) })).sort((x, y) => y.n - x.n);
+  } else if (c) {
+    document.getElementById("breakTitle").textContent = "各營業所台啤佔有率（點擊聚焦轄區）";
+    groups = d3.groups(SG().filter(s => s.county === c && s.office), s => s.office).map(([k, v]) => ({ k, label: k.replace("營業所", "所"), office: 1, ...agg(v) })).sort((x, y) => y.n - x.n);
+  } else {
+    document.getElementById("breakTitle").textContent = "各區台啤佔有率（點擊展開）";
+    groups = COUNTIES.map(k => ({ k, label: SHORT[k], ...agg(SG().filter(s => s.county === k)) }));
+  }
+  document.getElementById("breakdown").innerHTML = groups.map(g => `
+    <div class="hbar click" data-k="${esc(g.k)}"${g.office ? ' data-office="1"' : ""} style="${state.town && !g.office && state.town !== g.k ? "opacity:.45" : ""}"><span class="name">${esc(g.label || g.k)} <span class="cnt">${g.n}</span></span>
+      <span class="track">${isNaN(g.share) ? "" : `<i class="t" style="width:${g.share * 100}%"></i><i class="c" style="flex:1"></i>`}</span>
+      <span class="val">${isNaN(g.share) ? "–" : Math.round(g.share * 100) + "%"}</span></div>`).join("");
+
+  // 競品鋪貨率（依品項）
+  const comp = (DATA.products || []).filter(p => !p.ttl && p.name !== "其他品牌").map(p => [p, st.filter(s => s.facings[p.name] > 0).length]).filter(x => x[1]).sort((x, y) => y[1] - x[1]).slice(0, 10);
+  document.getElementById("presence").innerHTML = comp.map(([p, n]) => `
+    <div class="pres"><span>${esc(p.name)}</span><span class="track"><i class="fill" style="display:block;width:${n / st.length * 100}%;background:${coColor(p.co)}"></i></span><span class="val">${Math.round(n / st.length * 100)}%</span></div>`).join("") || '<div class="meta">無資料</div>';
+
+  // 清單
+  const sv = s => isNaN(s.share) ? null : s.share;
+  const sorted = [...st].sort(state.sort === "facings" ? (x, y) => (y.ttlFacings + y.compFacings) - (x.ttlFacings + x.compFacings)
+    : (x, y) => sv(x) == null ? 1 : sv(y) == null ? -1 : state.sort === "low" ? sv(x) - sv(y) : sv(y) - sv(x));
+  document.getElementById("listCount").textContent = `${st.length} 家`;
+  document.getElementById("storeList").innerHTML = sorted.map(s => `
+    <div class="srow" data-id="${esc(s.id)}">${thumb(s)}<span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}${s.acts.length ? ` ・<span style="color:var(--badge)">競品活動</span>` : ""}</small></span>
+      <span class="mini">${isNaN(s.share) ? "" : `<i style="width:${s.share * 100}%;background:var(--ttl)"></i><i style="flex:1;background:var(--comp)"></i>`}</span>
+      <span class="pct">${isNaN(s.share) ? '<small style="color:var(--muted);font-weight:400">未填</small>' : fmtP(s.share).replace(".0%", "%")}</span></div>`).join("");
+
+  renderBoard(); renderActs();
+}
+
+/* ---------- 品牌佔有率圓餅（點品牌 → 看該品牌各品項） ---------- */
+function renderShare(st) {
+  const A = coAgg(st), svgEl = d3.select("#donut").html("");
+  let items;
+  if (state.co && !A.co[state.co]) state.co = null;
+  if (state.co) {
+    const base = d3.color(coColor(state.co)), bg = css("--panel-solid");
+    const prods = (DATA.products || []).filter(p => p.co === state.co && A.pr[p.name]).sort((x, y) => A.pr[y.name] - A.pr[x.name]);
+    items = prods.map((p, i) => ({ key: p.name, v: A.pr[p.name], col: d3.interpolateRgb(base, bg)(prods.length > 1 ? i / prods.length * 0.75 : 0) }));
+  } else {
+    items = DATA.companies.filter(c => A.co[c]).map(c => ({ key: c, v: A.co[c], col: coColor(c) }));
+  }
+  const coTot = state.co ? A.co[state.co] : A.tot;
+  const pie = d3.pie().sort(null).value(d => d.v).padAngle(items.length > 1 ? 0.012 : 0)(items);
+  const arc = d3.arc().innerRadius(54).outerRadius(82);
+  svgEl.selectAll("path").data(pie).join("path").attr("d", arc).attr("fill", d => d.data.col)
+    .call(p => { if (!STILL) p.transition().duration(700).ease(d3.easeCubicOut).attrTween("d", d => { const i = d3.interpolate(d.startAngle, d.endAngle); return t => arc({ ...d, endAngle: i(t) }); }); })
+    .style("cursor", state.co ? "default" : "pointer")
+    .on("click", (e, d) => { if (!state.co) { state.co = d.data.key; renderPanel(); } })
+    .append("title").text(d => `${d.data.key}：${d.data.v} 排（${fmtP(d.data.v / A.tot)}）`);
+  const cName = state.co || "台啤", cVal = A.tot ? (state.co ? A.co[state.co] : A.co["台啤"]) / A.tot : NaN;
+  svgEl.append("text").attr("class", "donut-c").attr("y", -6).attr("font-size", 12).attr("fill", css("--muted")).text(cName);
+  svgEl.append("text").attr("class", "donut-c").attr("y", 18).attr("font-size", 24).attr("font-weight", 600).attr("fill", state.co ? coColor(state.co) : css("--ttl")).text(fmtP(cVal));
+  document.getElementById("coBack").innerHTML = state.co ? `<button class="co-back" id="coBackBtn">← 全部品牌</button>` : "";
+  document.querySelector(".share-wrap").classList.toggle("prod", !!state.co);
+  document.getElementById("coLegend").innerHTML = !A.tot ? '<div class="meta">沒有排面資料</div>' : state.co
+    ? `<div class="lgd prod head"><span></span><span>${esc(state.co)}品項（${coTot.toLocaleString()} 排）</span><span style="text-align:right">排面</span><span style="text-align:right">佔${esc(state.co)}</span><span style="text-align:right">佔全部</span></div>` +
+      items.map(d => `<div class="lgd prod"><i style="background:${d.col}"></i><span>${esc(d.key)}</span><span class="n">${d.v}</span><span class="v2">${fmtP(d.v / coTot)}</span><span class="v">${fmtP(d.v / A.tot)}</span></div>`).join("")
+    : items.map(d => `<div class="lgd" data-co="${esc(d.key)}" title="點擊看${esc(d.key)}各品項"><i style="background:${d.col}"></i><span>${esc(d.key)}</span><span class="n">${d.v.toLocaleString()} 排</span><span class="v">${fmtP(d.v / A.tot)}</span></div>`).join("");
+}
+document.getElementById("coLegend").addEventListener("click", e => { const r = e.target.closest(".lgd[data-co]"); if (r) { state.co = r.dataset.co; renderPanel(); } });
+document.getElementById("coBack").addEventListener("click", e => { if (e.target.closest("#coBackBtn")) { state.co = null; renderPanel(); } });
+
+/* ---------- 即時價格看板：各縣市各品項的價格眾數 ---------- */
+function boardStores(county) {
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  return c === county ? scope() : SG().filter(s => s.county === county);
+}
+function priceStats(list) {
+  const by = {};
+  list.forEach(s => Object.entries(s.prices).forEach(([p, v]) => { (by[p] = by[p] || new Map()).set(v, (by[p].get(v) || 0) + 1); }));
+  const out = {};
+  for (const [p, m] of Object.entries(by)) {
+    const dist = [...m].sort((x, y) => y[1] - x[1] || x[0] - y[0]);   // 店家數多的優先；一樣多取較低價
+    const n = d3.sum(dist, d => d[1]);
+    out[p] = { mode: dist[0][0], top: dist[0][1], n, dist };
+  }
+  return out;
+}
+let BOARD = {};
+function renderBoard() {
+  const cnt = COUNTIES.map(c => boardStores(c).filter(s => Object.keys(s.prices).length).length);
+  let bc = state.boardCounty;
+  if (!bc || !cnt[COUNTIES.indexOf(bc)]) bc = COUNTIES[cnt.indexOf(Math.max(...cnt))];
+  state.boardCounty = bc;
+  document.getElementById("boardTabs").innerHTML = COUNTIES.map((c, i) => `<button class="chip${c === bc ? " on" : ""}" data-c="${c}" title="${cnt[i]} 家有填售價"${cnt[i] ? "" : " disabled"}>${SHORT[c]}<span class="cnt">${cnt[i]}</span></button>`).join("");
+  const list = boardStores(bc), P = priceStats(list);
+  BOARD = { county: bc, P };
+  const c = state.drill || (state.region !== "all" ? state.region : null);
+  const sub = (c === bc ? [state.office, state.town] : []).filter(Boolean).join("・");
+  document.getElementById("boardNote").textContent = `${SHORT[bc]}${sub ? "・" + sub : ""}${state.grade ? "・" + GRADE_NAME[state.grade] + "店" : ""}｜各品項最多店家的售價（元），下方為回報店家數與佔比｜滑鼠移到價格看分布`;
+  const groups = DATA.companies.map(co => ({ co, ps: (DATA.products || []).filter(p => p.co === co && P[p.name]) })).filter(g => g.ps.length);
+  document.getElementById("board").innerHTML = groups.length ? groups.map(g => `
+    <div class="bgrp" style="--c:${coColor(g.co)}"><h4>${esc(g.co)}</h4><div class="cells">${g.ps.map(p => { const x = P[p.name];
+      return `<div class="bcell" data-p="${esc(p.name)}"><div class="n">${esc(p.name)}</div><div class="p">${x.mode}<small>元</small></div><div class="m">${x.n} 家・${Math.round(x.top / x.n * 100)}%</div></div>`; }).join("")}</div></div>`).join("")
+    : '<div class="board-empty">此範圍沒有價格資料</div>';
+}
+document.getElementById("boardTabs").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b && !b.disabled) { state.boardCounty = b.dataset.c; renderBoard(); } });
+document.getElementById("board").addEventListener("mousemove", e => {
+  const cell = e.target.closest(".bcell"); if (!cell) return hideTip();
+  const x = BOARD.P[cell.dataset.p]; if (!x) return;
+  if (tipKey !== "b" + cell.dataset.p) {
+    tipKey = "b" + cell.dataset.p;
+    tip.innerHTML = `<div class="bd"><div class="tt">${esc(cell.dataset.p)}・${SHORT[BOARD.county]}</div><div class="meta">${x.n} 家回報售價</div>
+      ${x.dist.slice(0, 6).map(([v, n]) => `<div class="share"><span>${v} 元</span><span style="color:var(--muted)">${n} 家（${Math.round(n / x.n * 100)}%）</span></div><div class="mini" style="margin-bottom:6px"><i style="width:${n / x.n * 100}%;background:var(--accent)"></i></div>`).join("")}
+      ${x.dist.length > 6 ? `<div class="meta">另有 ${x.dist.length - 6} 種價格</div>` : ""}</div>`;
+  }
+  tip.classList.add("show"); placeTip(e);
+});
+document.getElementById("board").addEventListener("mouseleave", hideTip);
+
+/* ---------- 左側：競品活動（四類，紅色數字＝辦活動的店家數） ---------- */
+function actGroups(list, t) {
+  const G = new Map();
+  list.forEach(s => s.acts.filter(a => a.t === t).forEach(a => {
+    if (!G.has(a.key)) G.set(a.key, { texts: new Map(), brands: a.brands, stores: [] });
+    const g = G.get(a.key);
+    g.texts.set(a.text, (g.texts.get(a.text) || 0) + 1);
+    if (!g.stores.includes(s)) g.stores.push(s);
+  }));
+  return [...G.values()].map(g => ({ ...g, text: [...g.texts].sort((x, y) => y[1] - x[1])[0][0] })).sort((x, y) => y.stores.length - x.stores.length);
+}
+function renderActs() {
+  const st = scope();
+  document.getElementById("acts").innerHTML = `<div class="ttl">競品活動</div>` + ACTS.map(a => {
+    const n = st.filter(s => s.acts.some(x => x.t === a.t)).length;
+    return `<button class="actbtn${n ? "" : " none"}" data-t="${a.t}" title="${a.name}：${n ? n + " 家店" : "目前沒有"}"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">${a.svg}</svg></span>${n ? `<span class="badge">${n > 99 ? "99+" : n}</span>` : ""}<span class="lb">${a.name}</span></button>`;
+  }).join("");
+}
+document.getElementById("acts").addEventListener("click", e => { const b = e.target.closest(".actbtn"); if (b) openActs(b.dataset.t); });
+function openActs(t) {
+  hideTip(); modalBack = null;
+  const A = ACTS.find(a => a.t === t), st = scope(), groups = actGroups(st, t);
+  const nStores = new Set(groups.flatMap(g => g.stores)).size;
+  const md = d => d ? d.slice(5).replace("-", "/") : "";
+  document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>
+    <h2>競品活動・${A.name}</h2>
+    <div class="msub">${esc(scopeLabel())}｜${nStores ? `${nStores} 家店、${groups.length} 種活動（相同活動已合併；依各店最新一次問卷）` : "目前沒有店家辦理"}</div>
+    ${groups.map(g => {
+      const brand = g.brands.length ? g.brands.map(b => `<span class="cod" style="background:${coColor(b.co)}"></span>${esc(b.p)}`).join("、") : "未標示品牌";
+      const pics = g.stores.flatMap(s => (s.photos.compact || []).map(p => thImg(p, "t", `alt="活動照片" data-cap="${esc(s.name)}・${md(s.visit)}"`)));
+      return `<div class="actcard">
+        <span class="k">品牌</span><span class="v">${brand}</span>
+        <span class="k">活動內容</span><span class="v big">${esc(g.text)}</span>
+        <span class="k">活動店家（${g.stores.length} 家）</span><span class="v stores">${g.stores.map(s => `<button data-store="${esc(s.id)}" data-t="${t}" data-back="${A.name}">${esc(s.name)}</button>`).join("、")}</span>
+        <span class="k">活動照片</span><span class="v imgs">${pics.join("")}</span>
+      </div>`; }).join("")}`;
+  modal.classList.add("show");
+}
+
+function thumb(s) {
+  const ph = (s.photos.store || s.photos.display || s.photos.promo || s.photos.activity || [])[0];
+  return ph ? thImg(ph, "s", 'class="th" alt=""') : `<span class="th">${esc((s.name || "?").slice(0, 1))}</span>`;
+}
+document.getElementById("breakdown").addEventListener("click", e => {
+  const r = e.target.closest(".hbar"); if (!r) return;
+  const k = r.dataset.k;
+  if (COUNTIES.includes(k)) drillTo(k);
+  else if (r.dataset.office) drillTo(state.drill || state.region, k);
+  else {
+    if (!state.drill) { state.drill = state.region; }
+    state.town = state.town === k ? null : k;
+    buildScene(!camTarget); renderPanel();
+  }
+});
+document.querySelector(".list-tools").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.sort = b.dataset.sort;
+  document.querySelectorAll(".list-tools .chip").forEach(c => c.classList.toggle("on", c === b));
+  renderPanel();
+});
+document.getElementById("storeList").addEventListener("click", e => {
+  const r = e.target.closest(".srow"); if (!r) return;
+  const s = DATA.stores.find(x => x.id === r.dataset.id);
+  if (s) openStore(s);
+});
+document.getElementById("storeList").addEventListener("mouseover", e => {
+  const r = e.target.closest(".srow");
+  if (!svg) return;
+  svg.marks.selectAll("circle.head").attr("stroke-width", d => isNaN(d.share) ? 1.2 : 1.1).attr("stroke", d => isNaN(d.share) ? css("--text") : css("--halo"));
+  if (r) svg.marks.filter(d => d.id === r.dataset.id).raise().selectAll("circle.head").attr("stroke", css("--text")).attr("stroke-width", 2.6);
+});
+</script>
+</body>
+</html>
