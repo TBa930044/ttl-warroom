@@ -39,18 +39,18 @@
   --glass: #ffffff; --shadow: rgba(15, 60, 25, .18);
   --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #b67a0e; --co-ot: #7b8590;
 }
-/* 18天生啤酒（罐身）：萊姆綠罐身 #48970b／#7fb31e（暗部 #1a6f02）＋ 白色「生」圓標 ＋ 斜向黃金腰帶 #ecd404／#f5ee56（邊緣 #be9701） */
+/* 18天生啤酒（罐身）：白底為主；萊姆綠罐身 #48970b／#7fb31e（暗部 #2f7a06）＋ 白色「生」圓標 ＋ 斜向黃金腰帶 #ecd404（邊緣 #be9701） */
 [data-theme="d18"] {
-  --bg: #0c240a; --panel: #12300e; --panel-solid: #12300e; --line: rgba(205, 240, 170, .13); --rule: rgba(244, 250, 232, .84);
-  --text: #f3f9ea; --muted: #a6c391;
-  --accent: #ecd404; --accent-2: #7fb31e; --on-accent: #0c240a;
-  --ttl: #a3dc3a; --comp: #f08c6a; --grade: #ecd404;
-  --land-top: #173d10; --land-top-2: #3c8712; --land-side: #051404; --land-dim: #12300e; --land-edge: rgba(240, 250, 220, .9);
-  --track: rgba(255, 255, 255, .07); --hover: rgba(255, 255, 255, .045);
-  --halo: #0c240a; --ctx-stroke: rgba(255, 255, 255, .07); --town-edge: rgba(235, 250, 210, .66); --pin-halo: rgba(0, 10, 0, .6);
-  --road-hwy: rgba(255, 246, 190, .6); --road-major: rgba(235, 255, 215, .38); --road-minor: rgba(235, 255, 215, .18); --road-case: rgba(0, 12, 0, .3); --rail: rgba(235, 255, 215, .48);
-  --glass: #12300e; --shadow: rgba(0, 0, 0, .45);
-  --co-nl: #e2564a; --co-hk: #5b93d8; --co-kr: #e3a73a; --co-ot: #8f9aa6;
+  --bg: #f6f8f1; --panel: #ffffff; --panel-solid: #ffffff; --line: rgba(45, 85, 10, .13); --rule: #1d3a0e;
+  --text: #172b0c; --muted: #5f7152;
+  --accent: #3d8a0c; --accent-2: #d4a800; --on-accent: #ffffff;
+  --ttl: #3a850b; --comp: #e0603d; --grade: #d4a800;
+  --land-top: #f4efcc; --land-top-2: #8cc21e; --land-side: #2f6a0a; --land-dim: #ecefe6; --land-edge: #ffffff;
+  --track: rgba(0, 0, 0, .065); --hover: rgba(0, 0, 0, .035);
+  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .09); --town-edge: rgba(255, 255, 255, .85); --pin-halo: rgba(20, 45, 5, .35);
+  --road-hwy: rgba(62, 70, 40, .58); --road-major: rgba(62, 70, 40, .4); --road-minor: rgba(62, 70, 40, .2); --road-case: rgba(255, 255, 255, .7); --rail: rgba(50, 58, 30, .55);
+  --glass: #ffffff; --shadow: rgba(45, 85, 10, .16);
+  --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #b67a0e; --co-ot: #7b8590;
 }
 /* 金牌ONE啤酒（海報）：金黃 #efb200 ＋ 綠色「台灣啤酒」#1f8a3c ＋ 紅星 #d2232a ＋ 咖啡色 #6b2e12 */
 [data-theme="one"] {
@@ -423,6 +423,10 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
 /* 18天生啤酒：罐身元素（萊姆綠罐＋白色「生」圓標＋斜向黃金腰帶） */
 [data-theme="d18"] .logo { font-size: 21px; }
 [data-theme="d18"] .logo::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 2.5px solid #ffffff; }
+[data-theme="d18"] .brand h1 { background-image: linear-gradient(100deg, #2f7a06 30%, #d4a800 48%, #2f7a06 66%); }
+[data-theme="d18"] .board::before, [data-theme="d18"] .map-card::before, [data-theme="d18"] .side .section::before, [data-theme="d18"] .mbox::before,
+[data-theme="d18"] .board::after, [data-theme="d18"] .map-card::after, [data-theme="d18"] .side .section::after, [data-theme="d18"] .mbox::after { border-color: #d4a800; opacity: .7; }
+[data-theme="d18"] .chip.on { background: color-mix(in srgb, #ecd404 14%, transparent); }
 [data-theme="d18"] body::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 12px; z-index: 60; pointer-events: none;
   background: var(--gold-band); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 35%); }
 [data-theme="one"] { --logo-bg: linear-gradient(135deg, #f7c600, #e09e00); --logo-fg: #3a2410; }
