@@ -52,17 +52,17 @@
   --glass: #ffffff; --shadow: rgba(45, 85, 10, .16);
   --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #b67a0e; --co-ot: #7b8590;
 }
-/* 金牌ONE啤酒（海報）：金黃 #efb200 ＋ 綠色「台灣啤酒」#1f8a3c ＋ 紅星 #d2232a ＋ 咖啡色 #6b2e12 */
+/* 金牌ONE啤酒（0糖質海報）：銀白底 ＋ 泡沫白 #fdfbef ＋ 金黃啤酒 #ecc42f／#e3ad1f／#c07416 ＋ 「金牌ONE」立體字酒紅 #762120／#a74e26 ＋ 綠色「台灣啤酒」#047242 ＋ 紅星 #e74b60 */
 [data-theme="one"] {
-  --bg: #fbf4de; --panel: #fffdf6; --panel-solid: #fffdf6; --line: rgba(107, 46, 18, .14); --rule: #3a2410;
-  --text: #3a2410; --muted: #7a6450;
-  --accent: #1f8a3c; --accent-2: #e0a100; --on-accent: #ffffff;
-  --ttl: #1f8a3c; --comp: #4f74a8; --grade: #d2232a;
-  --land-top: #fbf0cf; --land-top-2: #efb200; --land-side: #8a5a2a; --land-dim: #efe5c8; --land-edge: #ffffff;
-  --track: rgba(80, 50, 10, .075); --hover: rgba(80, 50, 10, .04);
-  --halo: #fffdf6; --ctx-stroke: rgba(90, 55, 20, .11); --town-edge: rgba(107, 46, 18, .45); --pin-halo: rgba(60, 30, 5, .35);
-  --road-hwy: rgba(95, 58, 25, .6); --road-major: rgba(95, 58, 25, .4); --road-minor: rgba(95, 58, 25, .2); --road-case: rgba(255, 252, 240, .7); --rail: rgba(95, 58, 25, .55);
-  --glass: #fffdf6; --shadow: rgba(110, 70, 10, .16);
+  --bg: #f3f2ed; --panel: #fffdf8; --panel-solid: #fffdf8; --line: rgba(118, 33, 32, .13); --rule: #4a1a10;
+  --text: #3a1d12; --muted: #7d6658;
+  --accent: #9a3a1e; --accent-2: #e3ad1f; --on-accent: #ffffff;
+  --ttl: #2e8b3e; --comp: #d9434f; --grade: #762120;
+  --land-top: #f7efd6; --land-top-2: #e3ad1f; --land-side: #922d17; --land-dim: #ebe8e0; --land-edge: #ffffff;
+  --track: rgba(80, 40, 10, .075); --hover: rgba(80, 40, 10, .04);
+  --halo: #fffdf8; --ctx-stroke: rgba(90, 45, 20, .11); --town-edge: rgba(255, 255, 255, .85); --pin-halo: rgba(60, 20, 5, .35);
+  --road-hwy: rgba(95, 50, 25, .58); --road-major: rgba(95, 50, 25, .4); --road-minor: rgba(95, 50, 25, .2); --road-case: rgba(255, 252, 240, .7); --rail: rgba(95, 50, 25, .55);
+  --glass: #fffdf8; --shadow: rgba(118, 60, 20, .16);
   --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #a86c06; --co-ot: #7b8590;
 }
 
@@ -429,7 +429,18 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
 [data-theme="d18"] .chip.on { background: color-mix(in srgb, #ecd404 14%, transparent); }
 [data-theme="d18"] body::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 12px; z-index: 60; pointer-events: none;
   background: var(--gold-band); clip-path: polygon(0 0, 100% 0, 100% 100%, 0 35%); }
-[data-theme="one"] { --logo-bg: linear-gradient(135deg, #f7c600, #e09e00); --logo-fg: #3a2410; }
+[data-theme="one"] { --logo-fg: #fdfbef; --logo-bg: linear-gradient(165deg, #f6e27a, #ecc42f 30%, #e3ad1f 58%, #c07416);
+  --beer-band: linear-gradient(180deg, #fffdf2 0 32%, #f3d645 32%, #e3ad1f 68%, #c07416); }
+/* 金牌ONE：海報元素（金黃啤酒＋泡沫、酒紅立體字、紅色 0 糖質星標） */
+[data-theme="one"] .logo { text-shadow: 1px 1px 0 #a74e26, 2px 2px 0 #762120, 3px 3px 4px rgba(80, 20, 10, .35); }
+[data-theme="one"] .logo::before { content: ""; position: absolute; right: -4px; bottom: -4px; width: 17px; height: 17px; z-index: 2; background: #e74b60;
+  clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); }
+[data-theme="one"] .brand h1 { background-image: linear-gradient(100deg, #7a2418 30%, #e3ad1f 48%, #7a2418 66%); }
+[data-theme="one"] .kicker b { background: linear-gradient(90deg, #047242, #4e963d); }
+[data-theme="one"] .chip.on { background: color-mix(in srgb, #ecc42f 16%, transparent); }
+[data-theme="one"] body::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 13px; z-index: 60; pointer-events: none;
+  background: var(--beer-band);
+  -webkit-mask: radial-gradient(circle at 50% 100%, transparent 3.5px, #000 4px) 0 0 / 14px 100% repeat-x; mask: radial-gradient(circle at 50% 100%, transparent 3.5px, #000 4px) 0 0 / 14px 100% repeat-x; }
 body { background:
   radial-gradient(900px 520px at 0% -10%, color-mix(in srgb, var(--accent-2) 11%, transparent), transparent 70%),
   radial-gradient(820px 520px at 100% 0%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 70%),
@@ -544,6 +555,7 @@ footer { border-top: 0; }
   .logo::after { inset: -4px; border-radius: 16px; }
   [data-theme="d18"] .logo { font-size: 17px; }
   [data-theme="d18"] .logo::before { inset: 5px; border-width: 2px; }
+  [data-theme="one"] .logo::before { width: 14px; height: 14px; }
   .brand h1 { font-size: 23px; }
   .kicker { letter-spacing: .12em; }
   .kpi:nth-child(3) { padding-left: 10px; border-left: 1px solid var(--line); }
@@ -667,7 +679,7 @@ const THEMES = [
   { id: "classic", name: "經典台啤", sw: "linear-gradient(135deg,#1a6b45 46%,#dce2e3 46% 56%,#0475b7 56%)" },
   { id: "gold", name: "金牌啤酒", sw: "linear-gradient(135deg,#0f6236 46%,#ffffff 46% 54%,#c11d23 54%)" },
   { id: "d18", name: "18天生啤酒", sw: "linear-gradient(150deg,#48970b 40%,#ecd404 40% 60%,#48970b 60%)" },
-  { id: "one", name: "金牌ONE啤酒", sw: "linear-gradient(135deg,#efb200 50%,#1f8a3c 50%)" },
+  { id: "one", name: "金牌ONE啤酒", sw: "linear-gradient(135deg,#ecc42f 46%,#fdfbef 46% 54%,#762120 54%)" },
 ];
 const COUNTIES = ["台中市", "彰化縣", "南投縣"];
 const SHORT = { "台中市": "台中區", "彰化縣": "彰化區", "南投縣": "南投區" };
