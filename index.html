@@ -26,17 +26,17 @@
   --glass: #fbfcfd; --shadow: rgba(13, 44, 89, .2);
   --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #b67a0e; --co-ot: #7b8590; --badge: #e5352b;
 }
-/* 金牌啤酒：銀色罐身 ＋ 綠色主帶 #0b8e38 ＋ 紅色「金牌」#bd3a1c */
+/* 金牌啤酒（600ml 瓶身）：標籤綠 #0f6236 ＋ 白色標籤 ＋ 紅色「金牌」#c11d23 ＋ 綠色玻璃瓶 #57ab0b／#134810 */
 [data-theme="gold"] {
-  --bg: #eef1ee; --panel: #ffffff; --panel-solid: #ffffff; --line: rgba(19, 45, 30, .13); --rule: #13261b;
-  --text: #13261b; --muted: #5d6c63;
-  --accent: #bd3a1c; --accent-2: #0b8e38; --on-accent: #ffffff;
-  --ttl: #0b8e38; --comp: #4f78a8; --grade: #bd3a1c;
-  --land-top: #e1e8e4; --land-top-2: #86c79b; --land-side: #8aa194; --land-dim: #dde2df; --land-edge: #ffffff;
+  --bg: #edf0ea; --panel: #ffffff; --panel-solid: #ffffff; --line: rgba(15, 60, 30, .13); --rule: #0f3d22;
+  --text: #10261a; --muted: #5a6b5f;
+  --accent: #c11d23; --accent-2: #0f6236; --on-accent: #ffffff;
+  --ttl: #13753f; --comp: #c8372d; --grade: #d4a106;
+  --land-top: #e6eedb; --land-top-2: #4c9a12; --land-side: #134810; --land-dim: #e0e4dc; --land-edge: #ffffff;
   --track: rgba(0, 0, 0, .065); --hover: rgba(0, 0, 0, .035);
-  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .09); --town-edge: rgba(25, 65, 45, .5); --pin-halo: rgba(10, 40, 25, .35);
-  --road-hwy: rgba(60, 72, 66, .6); --road-major: rgba(60, 72, 66, .42); --road-minor: rgba(60, 72, 66, .22); --road-case: rgba(255, 255, 255, .7); --rail: rgba(40, 52, 46, .55);
-  --glass: #ffffff; --shadow: rgba(24, 56, 38, .16);
+  --halo: #ffffff; --ctx-stroke: rgba(0, 0, 0, .09); --town-edge: rgba(255, 255, 255, .85); --pin-halo: rgba(10, 40, 15, .35);
+  --road-hwy: rgba(45, 62, 40, .58); --road-major: rgba(45, 62, 40, .4); --road-minor: rgba(45, 62, 40, .2); --road-case: rgba(255, 255, 255, .7); --rail: rgba(35, 50, 30, .55);
+  --glass: #ffffff; --shadow: rgba(15, 60, 25, .18);
   --co-nl: #c8372d; --co-hk: #2f69b3; --co-kr: #b67a0e; --co-ot: #7b8590;
 }
 /* 18天生啤酒（海報）：深海藍綠 #0d5a50 ＋ 萊姆綠罐身 #6cbb1f ＋ 黃色腰帶 #f2c200 */
@@ -410,7 +410,14 @@ footer { margin: 0 24px; padding: 10px 0 24px; border-top: 1px solid var(--line)
 [data-theme="classic"] .brand h1 { background-image: linear-gradient(100deg, #1a6b45 30%, #0475b7 48%, #1a6b45 66%); }
 [data-theme="classic"] body::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 6px; z-index: 60; pointer-events: none;
   background: var(--can-stripes); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
-[data-theme="gold"] { --logo-bg: linear-gradient(135deg, #12a346, #0a6f2c); }
+[data-theme="gold"] { --logo-fg: #ffffff; --neck-band: linear-gradient(#0f6236 0 2px, #ffffff 2px 3px, #c11d23 3px 8px, #ffffff 8px 9px, #0f6236 9px 11px);
+  --logo-bg: linear-gradient(#c11d23 0 9px, #ffffff 9px 10.5px, transparent 10.5px), linear-gradient(160deg, #1b7d45, #0b5a30); }
+/* 金牌啤酒：瓶身元素（綠色標籤＋白框＋紅色瓶頸標） */
+[data-theme="gold"] .logo { padding-top: 9px;
+  box-shadow: inset 0 0 0 3px #0b5a30, inset 0 0 0 4.5px rgba(255, 255, 255, .9), 0 12px 28px -12px var(--shadow), 0 10px 24px -14px var(--accent-2); }
+[data-theme="gold"] .brand h1 { background-image: linear-gradient(100deg, #0f6236 30%, #c11d23 48%, #0f6236 66%); }
+[data-theme="gold"] body::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 11px; z-index: 60; pointer-events: none;
+  background: var(--neck-band); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 [data-theme="d18"] { --logo-bg: linear-gradient(135deg, #7cc62a, #f2c200); --logo-fg: #06231f; }
 [data-theme="one"] { --logo-bg: linear-gradient(135deg, #f7c600, #e09e00); --logo-fg: #3a2410; }
 body { background:
@@ -646,7 +653,7 @@ footer { border-top: 0; }
 <script>
 const THEMES = [
   { id: "classic", name: "經典台啤", sw: "linear-gradient(135deg,#1a6b45 46%,#dce2e3 46% 56%,#0475b7 56%)" },
-  { id: "gold", name: "金牌啤酒", sw: "linear-gradient(135deg,#0b8e38 50%,#bd3a1c 50%)" },
+  { id: "gold", name: "金牌啤酒", sw: "linear-gradient(135deg,#0f6236 46%,#ffffff 46% 54%,#c11d23 54%)" },
   { id: "d18", name: "18天生啤酒", sw: "linear-gradient(135deg,#6cbb1f 50%,#0d5a50 50%)" },
   { id: "one", name: "金牌ONE啤酒", sw: "linear-gradient(135deg,#efb200 50%,#1f8a3c 50%)" },
 ];
