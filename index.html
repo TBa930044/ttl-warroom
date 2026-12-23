@@ -619,6 +619,22 @@ footer { border-top: 0; }
 #tour .tb.pri { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
 #tour .skip { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 2px; }
 @media (prefers-reduced-motion: reduce) { #tour .hole, #tour .tcard { transition: none; } #ppop.show { animation: none; } }
+
+/* 餐廳類型佔有率：各類型的公司排面百分比堆疊橫條 */
+.rt-key { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); margin: -2px 0 8px; }
+.rt-key i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: 0; }
+.rtrow { display: grid; grid-template-columns: 96px 1fr 38px; gap: 10px; align-items: center; font-size: 13px; padding: 5px 0; border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); cursor: default; }
+.rtrow:last-child { border-bottom: 0; }
+.rtrow .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtrow .name .cnt { font-size: 11px; color: var(--muted); margin-left: 3px; }
+.rtrow .stk { display: flex; height: 16px; border-radius: 5px; overflow: hidden; background: var(--track); }
+.rtrow .stk i { display: flex; align-items: center; justify-content: center; height: 100%; overflow: hidden; font: 600 10px/1 "IBM Plex Sans", "Noto Sans TC", sans-serif; font-style: normal; white-space: nowrap; transition: width .5s ease; }
+.rtrow .stk i + i { box-shadow: -1px 0 0 var(--panel-solid); }
+.rtrow .val { text-align: right; font-weight: 600; color: var(--ttl); font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif; font-variant-numeric: tabular-nums; }
+.rtrow:hover .name { color: var(--accent); }
+.rtrow.dim { opacity: .5; }
+#rtNote:empty { display: none; }
+@media (max-width: 640px) { .rtrow { grid-template-columns: 84px 1fr 34px; gap: 8px; } }
 </style>
 </head>
 <body>
@@ -711,6 +727,13 @@ footer { border-top: 0; }
     <section class="section">
       <h3><span>競品鋪貨率</span><small>冰箱有陳列該品項的店家比例</small></h3>
       <div id="presence"></div>
+    </section>
+
+    <section class="section">
+      <h3><span>餐廳類型佔有率</span><small>各類型店家冰箱排面加總</small></h3>
+      <div class="rt-key" id="rtKey"></div>
+      <div id="rtype"></div>
+      <div class="def" id="rtNote"></div>
     </section>
 
     <section class="section">
@@ -1410,7 +1433,7 @@ function openStore(s, back = null) {
   document.getElementById("mbox").innerHTML = `<button class="mclose" aria-label="關閉">×</button>${backBtn}
     <h2>${s.grade ? `<span class="grade ${s.grade}">${s.grade}級</span>` : ""}${esc(s.name)}</h2>
     <div class="meta">${esc(s.address)}${s.phone ? "・" + esc(s.phone) : ""}</div>
-    <div class="meta">業務：${esc(s.sales)}（${esc(s.office)}）・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共拜訪 ${s.visits} 次；數據為最新一次，照片並列本次與前次）` : ""}</div>
+    <div class="meta">${s.rtype ? `餐廳類型：${esc(s.rtype)}・` : ""}業務：${esc(s.sales)}（${esc(s.office)}）・最新拜訪 ${esc(s.visit)}${s.visits > 1 ? `（共拜訪 ${s.visits} 次；數據為最新一次，照片並列本次與前次）` : ""}</div>
     <div class="mgrid">
       <div class="kpi"><div class="k">台啤排面佔有率</div><div class="v" style="color:var(--ttl)">${fmtP(s.share)}</div></div>
       <div class="kpi"><div class="k">台啤 / 總排面</div><div class="v">${s.ttlFacings} / ${tot}</div></div>
@@ -1494,6 +1517,8 @@ function renderPanel() {
   document.getElementById("presence").innerHTML = comp.map(([p, n]) => `
     <div class="pres"><span>${esc(p.name)}</span><span class="track"><i class="fill" style="display:block;width:${n / st.length * 100}%;background:${coColor(p.co)}"></i></span><span class="val">${Math.round(n / st.length * 100)}%</span></div>`).join("") || '<div class="meta">無資料</div>';
 
+  renderRtype(st);
+
   // 清單
   const sv = s => isNaN(s.share) ? null : s.share;
   const sorted = [...st].sort(state.sort === "facings" ? (x, y) => (y.ttlFacings + y.compFacings) - (x.ttlFacings + x.compFacings)
@@ -1506,6 +1531,39 @@ function renderPanel() {
 
   renderBoard(); renderActs();
 }
+
+/* ---------- 餐廳類型佔有率：每種類型一條公司排面百分比堆疊橫條（顏色同冰箱排面佔有率圓餅） ---------- */
+const RT_SHORT = t => t.replace("類型餐廳", "餐廳").replace("及附屬餐廳", "");
+let RT = {};
+function renderRtype(st) {
+  const cos = DATA.companies;
+  document.getElementById("rtKey").innerHTML = cos.map(c => `<span><i style="background:${coColor(c)}"></i>${esc(c)}</span>`).join("");
+  const groups = d3.groups(st.filter(s => s.rtype), s => s.rtype).map(([t, list]) => ({ t, list, A: coAgg(list) }))
+    .sort((x, y) => y.list.length - x.list.length || y.A.tot - x.A.tot);
+  RT = Object.fromEntries(groups.map(g => [g.t, g]));
+  const ink = c => d3.hsl(c).l > 0.62 ? "rgba(0,0,0,.72)" : "#fff";
+  document.getElementById("rtype").innerHTML = groups.map(g => {
+    const A = g.A, w = c => A.tot ? A.co[c] / A.tot * 100 : 0;
+    const bar = A.tot ? cos.filter(c => A.co[c]).map(c => { const v = w(c), col = coColor(c);
+      return `<i style="width:${v}%;background:${col};color:${ink(col)}">${v >= 11 ? Math.round(v) + "%" : ""}</i>`; }).join("") : "";
+    return `<div class="rtrow${A.tot ? "" : " dim"}" data-t="${esc(g.t)}"><span class="name" title="${esc(g.t)}">${esc(RT_SHORT(g.t))}<span class="cnt">${g.list.length}</span></span>
+      <span class="stk">${bar}</span><span class="val">${A.tot ? Math.round(w("台啤")) + "%" : "–"}</span></div>`;
+  }).join("") || '<div class="meta">此範圍沒有餐廳類型資料</div>';
+  const miss = st.filter(s => !s.rtype).length;
+  document.getElementById("rtNote").textContent = (groups.length ? "右邊數字＝台啤佔有率；滑鼠移到列上看各品牌排面數。" : "") + (miss ? `${miss} 家還沒有餐廳類型資料（下次拜訪回報後補上）。` : "");
+}
+document.getElementById("rtype").addEventListener("mousemove", e => {
+  const r = e.target.closest(".rtrow"); if (!r) return hideTip();
+  const g = RT[r.dataset.t]; if (!g) return;
+  if (tipKey !== "rt" + g.t) {
+    tipKey = "rt" + g.t;
+    const A = g.A;
+    tip.innerHTML = `<div class="bd"><div class="tt">${esc(g.t)}</div><div class="meta">${esc(scopeLabel())}・${g.list.length} 家・共 ${A.tot} 排</div>
+      ${A.tot ? DATA.companies.filter(c => A.co[c]).sort((a, b) => A.co[b] - A.co[a]).map(c => `<div class="share"><span><b style="color:${coColor(c)}">●</b> ${esc(c)}</span><span>${A.co[c]} 排・${(A.co[c] / A.tot * 100).toFixed(1)}%</span></div>`).join("") : '<div class="meta">這些店都沒有填排面</div>'}</div>`;
+  }
+  tip.classList.add("show"); placeTip(e);
+});
+document.getElementById("rtype").addEventListener("mouseleave", () => { hideTip(); tipKey = null; });
 
 /* ---------- 品牌佔有率圓餅（點品牌 → 看該品牌各品項） ---------- */
 function renderShare(st) {
@@ -1634,7 +1692,7 @@ const TOUR = [
   { el: ".board", h: "即時價格看板", p: "每個品項顯示最多店家賣的價格，上方可切換台中、彰化、南投。<ul><li>滑鼠移到品項上：看各種價格各有幾家</li><li><b>點一下</b>：視窗固定，再點價格看是哪幾家店，點店名看店家資料和冰箱照片</li><li>點視窗外任意處就取消</li></ul>" },
   { el: "#acts", h: "競品活動", p: "四個圖示是價格、贈品、遊戲和其他促銷。<b>紅色數字</b>是辦活動的店家數，點圖示看活動內容、店家和照片；同樣的活動會整理在一起。" },
   { el: ".map-card", h: "地圖", p: "<ul><li>點縣市區塊，展開店家分布；再點行政區可篩選</li><li>滑鼠移到店家圓點預覽照片，<b>點圓點</b>看完整資料（本次和前次照片並排）</li><li>綠點＝台啤排面過半，紅點＝競品過半，外圈＝A 級店</li></ul>" },
-  { el: ".side .section", h: "冰箱排面佔有率", p: "依各店排面數加總，算出台啤、南聯、海尼根、麒麟的佔有率。<b>點圓餅或公司名稱</b>，看該公司各品項的分布。往下還有各區比較、競品鋪貨率和店家清單。" },
+  { el: ".side .section", h: "冰箱排面佔有率", p: "依各店排面數加總，算出台啤、南聯、海尼根、麒麟的佔有率。<b>點圓餅或公司名稱</b>，看該公司各品項的分布。往下還有各區比較、競品鋪貨率、餐廳類型佔有率和店家清單。" },
   { el: "#themes", h: "換配色", p: "四種配色分別取自經典台啤、金牌、18天和金牌ONE，會記住你上次的選擇。" },
   { el: "#helpBtn", h: "隨時再看一次", p: "之後想再看這份導覽，按右上角的「<b>?</b>」就可以。" },
 ];

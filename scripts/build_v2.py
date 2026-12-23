@@ -130,6 +130,24 @@ def fix_acts(stores, fixes):
     return n
 
 
+def load_rtype_seed():
+    """舊問卷（134）存檔裡的餐廳類型 {店家代碼: 類型}；新問卷還沒回報類型的店先用這個"""
+    f = DATA / "archive" / "stores-survey134.json"
+    if not f.exists():
+        return {}
+    return {x["id"]: x["type"] for x in json.loads(f.read_text("utf-8")).get("stores", []) if x.get("type")}
+
+
+def fill_rtype(stores):
+    """沒有餐廳類型的店：用舊問卷存檔補上；回傳（補上幾家, 仍缺幾家）"""
+    seed, n = load_rtype_seed(), 0
+    for s in stores:
+        if not s.get("rtype") and seed.get(s["id"]):
+            s["rtype"] = seed[s["id"]]
+            n += 1
+    return n, sum(1 for s in stores if not s.get("rtype"))
+
+
 class Sheet:
     """兩列表頭（上：題目／下：子題）→ 依名稱找欄"""
 
@@ -219,6 +237,8 @@ def main(xlsx_path):
     c_nofridge = one("店內冰箱數", "無對外")
     g_ttl, g_comp = one("黃金層", "本公司"), one("黃金層", "競品")
     c_seats, c_note = one("店況紀錄", "座位"), one("店況紀錄", "其他回報")
+    # 餐廳類型：問卷題目「店家型態」（和基本欄「店家型態」同名，靠子標題分辨；之後改名「餐廳型態」也認得）
+    c_rtype = next((i for i, (t, sb) in enumerate(zip(S.top, S.sub)) if "餐廳型態" in t + sb or ("店家型態" in t and sb)), None)
     merch_ttl = [(i, s) for i, s in S.group("TTL商化物") if s != "無"]
     merch_comp = [(i, re.sub(r"\(.*\)", "", s)) for i, s in S.group("競品商化物") if s != "無"]
     acts = [(i, ACT_TYPES[s]) for i, s in S.group("競品活動") if s in ACT_TYPES]
@@ -227,6 +247,7 @@ def main(xlsx_path):
         for word, cat in PHOTO_COLS:
             if s and word in s and i not in photo_cols:
                 photo_cols[i] = cat
+    print(f"餐廳類型欄：{'有' if c_rtype is not None else '沒有'}")
     print(f"品項 {len(products)}（排面欄 {len(fcols)}、價格欄 {len(pcols)}）｜商化物 TTL {len(merch_ttl)}／競品 {len(merch_comp)}｜活動欄 {len(acts)}｜照片欄 {photo_cols}")
 
     z, imgs = image_index(xlsx_path)
@@ -292,6 +313,7 @@ def main(xlsx_path):
             "fridges": [num(g(r, i)) for i in fr], "noFridge": checked(g(r, c_nofridge)),
             "gold": [num(g(r, g_ttl)), None if norm(g(r, g_comp)) == "" else num(g(r, g_comp))],
             "seats": num(g(r, c_seats)),
+            "rtype": "" if norm(g(r, c_rtype)) in ("無", "-") else norm(g(r, c_rtype)),
             "merch": {"ttl": [s for i, s in merch_ttl if checked(g(r, i))], "comp": [s for i, s in merch_comp if checked(g(r, i))]},
             "acts": a, "note": "" if norm(g(r, c_note)) in ("無", "-") else norm(g(r, c_note)),
             "photos": photos, "lat": loc.get("lat"), "lng": loc.get("lng"), "precision": loc.get("precision", "town"),
@@ -348,7 +370,7 @@ def main(xlsx_path):
                 continue
             s = dict(s)
             if o:
-                for f in ("phone", "area", "office", "sales"):
+                for f in ("phone", "area", "office", "sales", "rtype"):
                     if not s.get(f) and o.get(f):
                         s[f] = o[f]
             s["prev"] = prev_from(o, s) if o else dict(seed_prev.get(k, {}))
@@ -378,6 +400,8 @@ def main(xlsx_path):
     for p in used:
         ensure_thumbs(p)
 
+    nrt, nmiss = fill_rtype(stores)
+    print(f"餐廳類型：舊問卷補上 {nrt} 家，仍缺 {nmiss} 家")
     nfix = fix_acts(stores, load_act_fix())
     if nfix:
         print(f"活動文字更正 {nfix} 筆（data/act_fix.json）")
@@ -400,6 +424,12 @@ def main(xlsx_path):
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         sys.exit(__doc__)
+    if sys.argv[1] == "--fill-rtype":   # 只用舊問卷存檔補餐廳類型（不需要 Excel）
+        f = DATA / "stores.json"
+        d = json.loads(f.read_text("utf-8"))
+        print("餐廳類型：補上 %d 家，仍缺 %d 家" % fill_rtype(d["stores"]))
+        f.write_text(json.dumps(d, ensure_ascii=False, separators=(",", ":")), "utf-8")
+        sys.exit()
     if sys.argv[1] == "--fix-acts":   # 只重套活動更正規則（不需要 Excel）
         f = DATA / "stores.json"
         d = json.loads(f.read_text("utf-8"))
