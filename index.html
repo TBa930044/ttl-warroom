@@ -635,6 +635,43 @@ footer { border-top: 0; }
 .rtrow.dim { opacity: .5; }
 #rtNote:empty { display: none; }
 @media (max-width: 640px) { .rtrow { grid-template-columns: 84px 1fr 34px; gap: 8px; } }
+
+/* 餐廳類型小視窗：背景是該類型的情境照片，下方漸暗放店家名單 */
+.rtrow { cursor: pointer; }
+#rtpop { position: fixed; inset: 0; z-index: 58; display: none; place-items: center; padding: 16px; background: rgba(0, 0, 0, .5); backdrop-filter: blur(4px); }
+#rtpop.show { display: grid; }
+.rtcard { position: relative; width: min(540px, 100%); max-height: min(82vh, 760px); display: flex; flex-direction: column; overflow: hidden; border-radius: 18px; color: #fff; background: #17120e;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 255, 255, .12); animation: rtIn .32s cubic-bezier(.2, .8, .2, 1); isolation: isolate; }
+.rtcard::before { content: ""; position: absolute; inset: -40px; z-index: -3; background: var(--img) center / cover no-repeat; filter: blur(22px) saturate(1.25) brightness(.5); }
+.rtbanner { position: absolute; top: 0; left: 0; right: 0; aspect-ratio: 16 / 9; z-index: -2; background: var(--img) center / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 58%, transparent 98%); mask-image: linear-gradient(180deg, #000 58%, transparent 98%); animation: rtZoom 9s ease-out both; transform-origin: 50% 40%; }
+.rtcard::after { content: ""; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(180deg, rgba(12, 9, 6, 0) 0, rgba(12, 9, 6, .12) 110px, rgba(12, 9, 6, .6) 225px, rgba(12, 9, 6, .78) 300px, rgba(12, 9, 6, .82) 100%); }
+@keyframes rtIn { from { opacity: 0; transform: translateY(14px) scale(.97); } }
+@keyframes rtZoom { from { transform: scale(1.1); } to { transform: scale(1); } }
+.rtcard .x { position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, .3); background: rgba(0, 0, 0, .35); color: #fff; font-size: 18px; line-height: 1; cursor: pointer; backdrop-filter: blur(6px); }
+.rtcard .x:hover { background: rgba(0, 0, 0, .6); }
+.rthead { padding: 150px 22px 14px; text-shadow: 0 2px 10px rgba(0, 0, 0, .7); }
+.rthead .k { font-size: 12px; letter-spacing: .2em; opacity: .85; }
+.rthead h2 { margin: 2px 0 4px; font-size: 30px; font-weight: 800; letter-spacing: .04em; }
+.rthead .sub { font-size: 13px; opacity: .9; }
+.rthead .sub b { color: #9be7a8; }
+.rthead .stk { display: flex; height: 8px; margin-top: 10px; border-radius: 4px; overflow: hidden; background: rgba(255, 255, 255, .2); box-shadow: 0 1px 6px rgba(0, 0, 0, .4); }
+.rthead .stk i { display: block; height: 100%; }
+.rthead .stk i + i { box-shadow: -1px 0 0 rgba(0, 0, 0, .35); }
+.rtlist { overflow-y: auto; padding: 4px 16px 18px; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; overscroll-behavior: contain; }
+.rtlist .st { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; text-align: left; padding: 9px 11px; border-radius: 10px; cursor: pointer; font: inherit; color: #fff;
+  background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .14); backdrop-filter: blur(8px); transition: background .15s, transform .15s, border-color .15s; }
+.rtlist .st:hover, .rtlist .st:focus-visible { background: rgba(255, 255, 255, .2); border-color: rgba(255, 255, 255, .4); transform: translateY(-1px); outline: none; }
+.rtlist .st .nm { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rtlist .st small { display: block; font-size: 11px; font-weight: 400; opacity: .7; margin-top: 1px; }
+.rtlist .st .grade { border-color: #ffd36b; color: #ffd36b; }
+.rtlist .st .grade.B, .rtlist .st .grade.C { border-color: rgba(255, 255, 255, .55); color: rgba(255, 255, 255, .75); }
+.rtlist .st .p { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; padding: 2px 7px; border-radius: 999px; background: rgba(0, 0, 0, .3); color: #9be7a8; }
+.rtlist .st .p.na { color: rgba(255, 255, 255, .55); font-weight: 400; }
+.rtfoot { padding: 0 22px 14px; font-size: 11px; opacity: .6; }
+@media (max-width: 640px) { .rthead { padding-top: 110px; } .rthead h2 { font-size: 25px; } .rtlist { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .rtcard, .rtbanner { animation: none; } }
 </style>
 </head>
 <body>
@@ -752,6 +789,7 @@ footer { border-top: 0; }
 <div id="tip"></div>
 <div id="ppop" role="dialog" aria-label="價格分布與店家"></div>
 <div id="tour" role="dialog" aria-modal="true" aria-label="操作導覽"><div class="hole"></div><div class="tcard"></div></div>
+<div id="rtpop" role="dialog" aria-modal="true" aria-label="餐廳類型店家"><div class="rtcard" id="rtcard"></div></div>
 <div id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="lightbox"><img alt=""><div class="cap"></div></div>
 
@@ -1550,7 +1588,7 @@ function renderRtype(st) {
       <span class="stk">${bar}</span><span class="val">${A.tot ? Math.round(w("台啤")) + "%" : "–"}</span></div>`;
   }).join("") || '<div class="meta">此範圍沒有餐廳類型資料</div>';
   const miss = st.filter(s => !s.rtype).length;
-  document.getElementById("rtNote").textContent = (groups.length ? "右邊數字＝台啤佔有率；滑鼠移到列上看各品牌排面數。" : "") + (miss ? `${miss} 家還沒有餐廳類型資料（下次拜訪回報後補上）。` : "");
+  document.getElementById("rtNote").textContent = (groups.length ? "右邊數字＝台啤佔有率；滑鼠移到列上看各品牌排面數，點類型看店家名單。" : "") + (miss ? `${miss} 家還沒有餐廳類型資料（下次拜訪回報後補上）。` : "");
 }
 document.getElementById("rtype").addEventListener("mousemove", e => {
   const r = e.target.closest(".rtrow"); if (!r) return hideTip();
@@ -1558,12 +1596,44 @@ document.getElementById("rtype").addEventListener("mousemove", e => {
   if (tipKey !== "rt" + g.t) {
     tipKey = "rt" + g.t;
     const A = g.A;
-    tip.innerHTML = `<div class="bd"><div class="tt">${esc(g.t)}</div><div class="meta">${esc(scopeLabel())}・${g.list.length} 家・共 ${A.tot} 排</div>
+    tip.innerHTML = `<div class="bd"><div class="tt">${esc(g.t)}</div><div class="meta">${esc(scopeLabel())}・${g.list.length} 家・共 ${A.tot} 排・點一下看店家</div>
       ${A.tot ? DATA.companies.filter(c => A.co[c]).sort((a, b) => A.co[b] - A.co[a]).map(c => `<div class="share"><span><b style="color:${coColor(c)}">●</b> ${esc(c)}</span><span>${A.co[c]} 排・${(A.co[c] / A.tot * 100).toFixed(1)}%</span></div>`).join("") : '<div class="meta">這些店都沒有填排面</div>'}</div>`;
   }
   tip.classList.add("show"); placeTip(e);
 });
 document.getElementById("rtype").addEventListener("mouseleave", () => { hideTip(); tipKey = null; });
+
+/* 點類型 → 畫面中間跳出小視窗：該類型的情境照片當背景＋店家名單，點店名看店家資料 */
+const RT_IMG = [["熱炒", "stirfry"], ["中式", "chinese"], ["鍋", "hotpot"], ["串燒", "skewer"], ["燒烤", "bbq"], ["小吃", "stall"],
+  ["海產", "seafood"], ["釣蝦", "shrimp"], ["台式居酒屋", "twizakaya"], ["居酒屋", "izakaya"], ["KTV", "ktv"]];
+// 還沒有專屬圖片的類型先借用相近的圖（之後放進 img/rtype/ 再把這裡的對應拿掉）
+const RT_ALIAS = { shrimp: "seafood", twizakaya: "bbq", izakaya: "skewer", ktv: "stall", other: "chinese" };
+const rtImg = t => { const k = (RT_IMG.find(([w]) => t.includes(w)) || [0, "other"])[1]; return `img/rtype/${RT_ALIAS[k] || k}.jpg`; };
+const rtpop = document.getElementById("rtpop"), rtcard = document.getElementById("rtcard");
+let rtOpen = null;
+function openRtype(t) {
+  const g = RT[t]; if (!g) return;
+  hideTip(); rtOpen = t;
+  const A = g.A, sh = A.tot ? A.co["台啤"] / A.tot : NaN;
+  const list = [...g.list].sort((x, y) => (x.town || "").localeCompare(y.town || "", "zh-Hant") || x.name.localeCompare(y.name, "zh-Hant"));
+  rtcard.style.setProperty("--img", `url("${rtImg(t)}")`);
+  rtcard.innerHTML = `<div class="rtbanner"></div><button class="x" aria-label="關閉">×</button>
+    <div class="rthead"><div class="k">餐廳類型</div><h2>${esc(t)}</h2>
+      <div class="sub">${esc(scopeLabel())}・${g.list.length} 家・共 ${A.tot} 排${A.tot ? `・台啤佔有率 <b>${(sh * 100).toFixed(1)}%</b>` : ""}</div>
+      ${A.tot ? `<div class="stk">${DATA.companies.filter(c => A.co[c]).map(c => `<i style="width:${A.co[c] / A.tot * 100}%;background:${coColor(c)}" title="${esc(c)} ${Math.round(A.co[c] / A.tot * 100)}%"></i>`).join("")}</div>` : ""}</div>
+    <div class="rtlist">${list.map(s => `<button class="st" data-id="${esc(s.id)}"><span class="nm">${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}<small>${esc(s.town)}${s.office ? "・" + esc(s.office) : ""}</small></span>${isNaN(s.share) ? '<span class="p na">未填</span>' : `<span class="p" title="這家店台啤佔有率">${Math.round(s.share * 100)}%</span>`}</button>`).join("")}</div>
+    <div class="rtfoot">綠色數字＝該店台啤排面佔有率・點店名看店家資料與冰箱排面照</div>`;
+  rtpop.classList.add("show");
+  rtcard.querySelector(".rtlist").scrollTop = 0;
+}
+function closeRtype() { rtpop.classList.remove("show"); rtOpen = null; }
+document.getElementById("rtype").addEventListener("click", e => { const r = e.target.closest(".rtrow"); if (r) openRtype(r.dataset.t); });
+rtpop.addEventListener("click", e => {
+  if (e.target === rtpop || e.target.closest(".x")) return closeRtype();
+  const st = e.target.closest(".st");
+  if (st) { const s = DATA.stores.find(x => x.id === st.dataset.id); if (s) openStore(s, { label: rtOpen, fn: () => modal.classList.remove("show") }); }
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape" && rtOpen && !modal.classList.contains("show") && !lb.classList.contains("show")) closeRtype(); }, true);
 
 /* ---------- 品牌佔有率圓餅（點品牌 → 看該品牌各品項） ---------- */
 function renderShare(st) {
