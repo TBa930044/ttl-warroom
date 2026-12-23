@@ -564,6 +564,61 @@ footer { border-top: 0; }
 @media (prefers-reduced-motion: reduce) {
   .logo::after, .brand h1, .live::before, .board, .map-card, .side .section, .mbox, .actbtn .badge { animation: none; }
 }
+
+/* =====================================================================
+   價格看板：點一下固定價格分布 → 展開各價格店家 → 點店名看店家資料
+   ===================================================================== */
+.bcell { cursor: pointer; }
+.bcell.pinned { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
+.bcell.pinned .p { color: var(--accent); }
+#ppop { position: absolute; z-index: 55; width: 310px; max-width: calc(100vw - 24px); max-height: min(70vh, 560px); overflow: auto; display: none;
+  background: var(--panel-solid); color: var(--text); border: 1px solid var(--line); border-radius: 14px;
+  box-shadow: 0 24px 48px -22px var(--shadow), 0 2px 8px -4px var(--shadow); overscroll-behavior: contain; }
+#ppop.show { display: block; animation: rf-rise .2s cubic-bezier(.2, .8, .2, 1) both; }
+#ppop .hd { position: sticky; top: 0; z-index: 1; display: flex; gap: 8px; align-items: flex-start; padding: 12px 12px 9px 14px; background: var(--panel-solid); border-bottom: 1px solid var(--line); }
+#ppop .tt { font-weight: 700; font-size: 15px; }
+#ppop .meta { font-size: 12px; color: var(--muted); margin-top: 1px; }
+#ppop .x { margin-left: auto; flex: none; width: 26px; height: 26px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--muted); font-size: 16px; line-height: 1; cursor: pointer; }
+#ppop .x:hover { border-color: var(--accent); color: var(--accent); }
+#ppop .rows { padding: 6px 8px 10px; }
+#ppop .prow { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); font: inherit; padding: 7px 8px 8px; border-radius: 9px; cursor: pointer; }
+#ppop .prow:hover, #ppop .prow.open { background: var(--hover); }
+#ppop .prow .l { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
+#ppop .prow .l b { font-family: "IBM Plex Sans", "Noto Sans TC", sans-serif; font-variant-numeric: tabular-nums; font-size: 15px; }
+#ppop .prow .l span { font-size: 12px; color: var(--muted); }
+#ppop .car { display: inline-block; margin-left: 6px; font-style: normal; color: var(--accent); transition: transform .15s; }
+#ppop .prow.open .car { transform: rotate(90deg); }
+#ppop .prow .mini { height: 6px; }
+#ppop .sl { display: none; margin: 2px 4px 8px 12px; padding-left: 8px; border-left: 2px solid var(--accent); }
+#ppop .prow.open + .sl { display: block; }
+#ppop .st { display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left; border: 0; background: transparent; color: var(--text); font: inherit; font-size: 13px; padding: 5px 6px; border-radius: 7px; cursor: pointer; }
+#ppop .st:hover { background: var(--hover); color: var(--accent); }
+#ppop .st small { margin-left: auto; white-space: nowrap; font-size: 11px; color: var(--muted); }
+
+/* 新手導覽 */
+.help-btn { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 1px solid var(--line); background: var(--panel-solid); color: var(--accent);
+  font: 700 16px/1 "IBM Plex Sans", "Noto Sans TC", sans-serif; cursor: pointer; box-shadow: var(--elev); transition: border-color .15s, transform .15s; }
+.help-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+#tour { position: fixed; inset: 0; z-index: 80; display: none; }
+#tour.show { display: block; }
+#tour .hole { position: fixed; border-radius: 16px; pointer-events: none; box-shadow: 0 0 0 9999px rgba(6, 12, 18, .6);
+  outline: 2px solid var(--accent); outline-offset: 3px; transition: left .3s, top .3s, width .3s, height .3s; }
+#tour .hole.none { outline: 0; }
+#tour .tcard { position: fixed; width: 360px; max-width: calc(100vw - 24px); padding: 18px 18px 14px; border-radius: 16px; border: 1px solid var(--line);
+  background: var(--panel-solid); color: var(--text); box-shadow: 0 28px 60px -24px rgba(0, 0, 0, .5); transition: left .3s, top .3s; }
+#tour .step { font-size: 11px; font-weight: 700; letter-spacing: .16em; color: var(--accent); }
+#tour h4 { margin: 4px 0 8px; font-size: 17px; }
+#tour .tx { font-size: 13.5px; line-height: 1.7; }
+#tour .tx ul { margin: 4px 0 0; padding-left: 18px; }
+#tour .tx b { color: var(--accent); }
+#tour .nav { display: flex; align-items: center; gap: 8px; margin-top: 14px; }
+#tour .dots { display: flex; gap: 5px; flex: 1; }
+#tour .dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--line); transition: width .2s; }
+#tour .dots i.on { width: 16px; background: var(--accent); }
+#tour .tb { border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 999px; padding: 5px 14px; font: inherit; font-size: 13px; cursor: pointer; }
+#tour .tb.pri { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#tour .skip { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 4px 2px; }
+@media (prefers-reduced-motion: reduce) { #tour .hole, #tour .tcard { transition: none; } #ppop.show { animation: none; } }
 </style>
 </head>
 <body>
@@ -599,6 +654,7 @@ footer { border-top: 0; }
       <select class="region" id="office"></select>
     </label>
     <div class="themes" id="themes" role="group" aria-label="配色主題"></div>
+    <button class="help-btn" id="helpBtn" title="操作導覽" aria-label="操作導覽">?</button>
   </div>
 </header>
 
@@ -671,6 +727,8 @@ footer { border-top: 0; }
 <footer id="foot"></footer>
 
 <div id="tip"></div>
+<div id="ppop" role="dialog" aria-label="價格分布與店家"></div>
+<div id="tour" role="dialog" aria-modal="true" aria-label="操作導覽"><div class="hole"></div><div class="tcard"></div></div>
 <div id="modal"><div class="mbox" id="mbox"></div></div>
 <div id="lightbox"><img alt=""><div class="cap"></div></div>
 
@@ -746,6 +804,7 @@ Promise.all([
     `資料來源：業務王「即飲通路」店家樣貌問卷；每家店以最新一次問卷的數據呈現（排面、價格、商化物、競品活動），照片並列最新與前一次拜訪。價格看板＝各品項回報價格中最多店家的價格（眾數）。地圖 © 內政部國土測繪中心；道路底圖 © OpenStreetMap contributors；地址定位採 OpenStreetMap，查無門牌者以路段或行政區中心標示（滑鼠移至店家可看到定位精度）。`;
   renderPanel(); buildScene();
   window.addEventListener("resize", () => { buildScene(); });
+  if (!store.get("warroom-tour")) setTimeout(tourStart, 900);   // 第一次開啟：自動播放導覽
 }).catch(err => {
   document.getElementById("map").innerHTML = `<div class="loading">資料載入失敗：${esc(err.message)}</div>`;
 });
@@ -1488,10 +1547,10 @@ function boardStores(county) {
 }
 function priceStats(list) {
   const by = {};
-  list.forEach(s => Object.entries(s.prices).forEach(([p, v]) => { (by[p] = by[p] || new Map()).set(v, (by[p].get(v) || 0) + 1); }));
+  list.forEach(s => Object.entries(s.prices).forEach(([p, v]) => { const m = (by[p] = by[p] || new Map()); if (!m.has(v)) m.set(v, []); m.get(v).push(s); }));
   const out = {};
   for (const [p, m] of Object.entries(by)) {
-    const dist = [...m].sort((x, y) => y[1] - x[1] || x[0] - y[0]);   // 店家數多的優先；一樣多取較低價
+    const dist = [...m].map(([v, ss]) => [v, ss.length, ss]).sort((x, y) => y[1] - x[1] || x[0] - y[0]);   // [價格, 家數, 店家]；店家數多的優先，一樣多取較低價
     const n = d3.sum(dist, d => d[1]);
     out[p] = { mode: dist[0][0], top: dist[0][1], n, dist };
   }
@@ -1499,6 +1558,7 @@ function priceStats(list) {
 }
 let BOARD = {};
 function renderBoard() {
+  unpinPrice();
   const cnt = COUNTIES.map(c => boardStores(c).filter(s => Object.keys(s.prices).length).length);
   let bc = state.boardCounty;
   if (!bc || !cnt[COUNTIES.indexOf(bc)]) bc = COUNTIES[cnt.indexOf(Math.max(...cnt))];
@@ -1508,7 +1568,7 @@ function renderBoard() {
   BOARD = { county: bc, P };
   const c = state.drill || (state.region !== "all" ? state.region : null);
   const sub = (c === bc ? [state.office, state.town] : []).filter(Boolean).join("・");
-  document.getElementById("boardNote").textContent = `${SHORT[bc]}${sub ? "・" + sub : ""}${state.grade ? "・" + GRADE_NAME[state.grade] + "店" : ""}｜各品項最多店家的售價（元），下方為回報店家數與佔比｜滑鼠移到價格看分布`;
+  document.getElementById("boardNote").textContent = `${SHORT[bc]}${sub ? "・" + sub : ""}${state.grade ? "・" + GRADE_NAME[state.grade] + "店" : ""}｜各品項最多店家的售價（元），下方為回報店家數與佔比｜滑鼠移到價格看分布，點一下固定並查看店家`;
   const groups = DATA.companies.map(co => ({ co, ps: (DATA.products || []).filter(p => p.co === co && P[p.name]) })).filter(g => g.ps.length);
   document.getElementById("board").innerHTML = groups.length ? groups.map(g => `
     <div class="bgrp" style="--c:${coColor(g.co)}"><h4>${esc(g.co)}</h4><div class="cells">${g.ps.map(p => { const x = P[p.name];
@@ -1517,7 +1577,7 @@ function renderBoard() {
 }
 document.getElementById("boardTabs").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b && !b.disabled) { state.boardCounty = b.dataset.c; renderBoard(); } });
 document.getElementById("board").addEventListener("mousemove", e => {
-  const cell = e.target.closest(".bcell"); if (!cell) return hideTip();
+  const cell = e.target.closest(".bcell"); if (!cell || pinned) return hideTip();
   const x = BOARD.P[cell.dataset.p]; if (!x) return;
   if (tipKey !== "b" + cell.dataset.p) {
     tipKey = "b" + cell.dataset.p;
@@ -1528,6 +1588,113 @@ document.getElementById("board").addEventListener("mousemove", e => {
   tip.classList.add("show"); placeTip(e);
 });
 document.getElementById("board").addEventListener("mouseleave", hideTip);
+
+/* 點一下價格方塊：固定價格分布視窗；點價格展開店家名單；點店名看店家資料；點視窗外取消 */
+const ppop = document.getElementById("ppop");
+let pinned = null;
+function unpinPrice() {
+  if (!pinned) return;
+  pinned = null; ppop.classList.remove("show");
+  document.querySelectorAll(".bcell.pinned").forEach(c => c.classList.remove("pinned"));
+}
+function placePop(cell) {
+  const r = cell.getBoundingClientRect(), w = ppop.offsetWidth, vw = document.documentElement.clientWidth;
+  const x = Math.max(12, Math.min(r.left, vw - w - 12));
+  ppop.style.left = (x + scrollX) + "px"; ppop.style.top = (r.bottom + scrollY + 8) + "px";
+}
+function pinPrice(cell) {
+  const name = cell.dataset.p, x = BOARD.P[name]; if (!x) return;
+  hideTip(); tipKey = null;
+  document.querySelectorAll(".bcell.pinned").forEach(c => c.classList.remove("pinned"));
+  cell.classList.add("pinned"); pinned = { p: name };
+  const byTown = (a, b) => (a.town || "").localeCompare(b.town || "", "zh-Hant") || a.name.localeCompare(b.name, "zh-Hant");
+  ppop.innerHTML = `<div class="hd"><div><div class="tt">${esc(name)}・${SHORT[BOARD.county]}</div><div class="meta">${x.n} 家回報售價・點價格看是哪些店</div></div><button class="x" aria-label="關閉">×</button></div>
+    <div class="rows">${x.dist.map(([v, n, ss]) => `<button class="prow"><div class="l"><b>${v} 元</b><span>${n} 家（${Math.round(n / x.n * 100)}%）<i class="car">›</i></span></div><div class="mini"><i style="width:${n / x.n * 100}%;background:var(--accent)"></i></div></button>
+      <div class="sl">${[...ss].sort(byTown).map(s => `<button class="st" data-id="${esc(s.id)}"><span>${s.grade ? `<span class="grade ${s.grade}">${s.grade}</span>` : ""}${esc(s.name)}</span><small>${esc(s.town)}</small></button>`).join("")}</div>`).join("")}</div>`;
+  ppop.classList.add("show"); ppop.scrollTop = 0; placePop(cell);
+}
+document.getElementById("board").addEventListener("click", e => {
+  const cell = e.target.closest(".bcell"); if (!cell) return;
+  pinned && pinned.p === cell.dataset.p ? unpinPrice() : pinPrice(cell);
+});
+ppop.addEventListener("click", e => {
+  if (e.target.closest(".x")) return unpinPrice();
+  const row = e.target.closest(".prow"); if (row) return row.classList.toggle("open");
+  const st = e.target.closest(".st");
+  if (st) { const s = DATA.stores.find(x => x.id === st.dataset.id); if (s) openStore(s, { label: "價格名單", fn: () => modal.classList.remove("show") }); }
+});
+document.addEventListener("click", e => { if (pinned && !e.target.closest("#ppop, .bcell, #modal, #lightbox, #tour")) unpinPrice(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && pinned && !modal.classList.contains("show") && !lb.classList.contains("show")) unpinPrice(); }, true);
+addEventListener("resize", () => { const c = pinned && document.querySelector(".bcell.pinned"); c ? placePop(c) : unpinPrice(); });
+
+/* ---------- 新手導覽：第一次開啟自動播放；右上「?」可再看 ---------- */
+const TOUR = [
+  { el: null, h: "歡迎使用台啤餐飲通路戰情", p: "這裡整理業務回報的「即飲通路店家樣貌調查」：售價、冰箱排面、商化物、競品活動和照片，每天 12:15–21:00 自動更新。<br>花 1 分鐘看看怎麼用？" },
+  { el: ".controls > label", all: true, h: "先選範圍", p: "用「店家等級」「區域」「營業所」縮小範圍，整頁的價格、佔有率、活動和地圖都會跟著變。" },
+  { el: ".board", h: "即時價格看板", p: "每個品項顯示最多店家賣的價格，上方可切換台中、彰化、南投。<ul><li>滑鼠移到品項上：看各種價格各有幾家</li><li><b>點一下</b>：視窗固定，再點價格看是哪幾家店，點店名看店家資料和冰箱照片</li><li>點視窗外任意處就取消</li></ul>" },
+  { el: "#acts", h: "競品活動", p: "四個圖示是價格、贈品、遊戲和其他促銷。<b>紅色數字</b>是辦活動的店家數，點圖示看活動內容、店家和照片；同樣的活動會整理在一起。" },
+  { el: ".map-card", h: "地圖", p: "<ul><li>點縣市區塊，展開店家分布；再點行政區可篩選</li><li>滑鼠移到店家圓點預覽照片，<b>點圓點</b>看完整資料（本次和前次照片並排）</li><li>綠點＝台啤排面過半，紅點＝競品過半，外圈＝A 級店</li></ul>" },
+  { el: ".side .section", h: "冰箱排面佔有率", p: "依各店排面數加總，算出台啤、南聯、海尼根、麒麟的佔有率。<b>點圓餅或公司名稱</b>，看該公司各品項的分布。往下還有各區比較、競品鋪貨率和店家清單。" },
+  { el: "#themes", h: "換配色", p: "四種配色分別取自經典台啤、金牌、18天和金牌ONE，會記住你上次的選擇。" },
+  { el: "#helpBtn", h: "隨時再看一次", p: "之後想再看這份導覽，按右上角的「<b>?</b>」就可以。" },
+];
+const tourEl = document.getElementById("tour"), hole = tourEl.querySelector(".hole"), tcard = tourEl.querySelector(".tcard");
+let tourI = -1;
+function tourRect(st) {
+  if (!st.el) return null;
+  const els = st.all ? [...document.querySelectorAll(st.el)] : [document.querySelector(st.el)];
+  const rs = els.filter(Boolean).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height);
+  if (!rs.length) return null;
+  const l = Math.min(...rs.map(r => r.left)), t = Math.min(...rs.map(r => r.top));
+  return { left: l, top: t, width: Math.max(...rs.map(r => r.right)) - l, height: Math.max(...rs.map(r => r.bottom)) - t };
+}
+function tourPlace() {
+  if (tourI < 0) return;
+  const r = tourRect(TOUR[tourI]), vw = innerWidth, vh = innerHeight, pad = 6;
+  const cw = tcard.offsetWidth, ch = tcard.offsetHeight;
+  if (!r) {
+    Object.assign(hole.style, { left: vw / 2 + "px", top: vh / 2 + "px", width: "0px", height: "0px" }); hole.classList.add("none");
+    Object.assign(tcard.style, { left: (vw - cw) / 2 + "px", top: Math.max(12, (vh - ch) / 2) + "px" }); return;
+  }
+  hole.classList.remove("none");
+  const hr = { left: r.left - pad, top: Math.max(4, r.top - pad), width: r.width + pad * 2, height: Math.min(r.height + pad * 2, vh - 8) };
+  Object.assign(hole.style, { left: hr.left + "px", top: hr.top + "px", width: hr.width + "px", height: hr.height + "px" });
+  let x, y;
+  const below = vh - (hr.top + hr.height), right = vw - (hr.left + hr.width);
+  if (below >= ch + 20) { y = hr.top + hr.height + 14; x = hr.left; }
+  else if (hr.top >= ch + 20) { y = hr.top - ch - 14; x = hr.left; }
+  else if (right >= cw + 24) { x = hr.left + hr.width + 14; y = hr.top + 12; }
+  else if (hr.left >= cw + 24) { x = hr.left - cw - 14; y = hr.top + 12; }
+  else { x = (vw - cw) / 2; y = vh - ch - 16; }
+  tcard.style.left = Math.max(12, Math.min(x, vw - cw - 12)) + "px";
+  tcard.style.top = Math.max(12, Math.min(y, vh - ch - 12)) + "px";
+}
+function tourGo(i) {
+  if (i < 0 || i >= TOUR.length) return tourEnd();
+  tourI = i; const st = TOUR[i], last = i === TOUR.length - 1;
+  tcard.innerHTML = `<div class="step">${i ? `操作導覽 ${i} / ${TOUR.length - 1}` : "第一次使用"}</div><h4>${st.h}</h4><div class="tx">${st.p}</div>
+    <div class="nav"><div class="dots">${TOUR.map((_, k) => `<i class="${k === i ? "on" : ""}"></i>`).join("")}</div>
+    ${last ? "" : `<button class="skip" data-a="end">${i ? "略過" : "不用了"}</button>`}
+    ${i ? `<button class="tb" data-a="prev">上一步</button>` : ""}<button class="tb pri" data-a="next">${last ? "開始使用" : i ? "下一步" : "開始導覽"}</button></div>`;
+  const t = st.el && document.querySelector(st.el);
+  if (t) {
+    const r = tourRect(st);
+    const tall = r && r.height > innerHeight * 0.55;
+    t.scrollIntoView({ block: tall ? "start" : "center", behavior: "instant" });
+    if (tall) scrollBy(0, -16);
+  }
+  tourPlace(); tcard.querySelector(".pri").focus({ preventScroll: true });
+}
+function tourStart() { unpinPrice(); hideTip(); modal.classList.remove("show"); tourEl.classList.add("show"); tourGo(0); }
+function tourEnd() { tourEl.classList.remove("show"); tourI = -1; store.set("warroom-tour", "done"); scrollTo({ top: 0, behavior: "instant" }); }
+tcard.addEventListener("click", e => { const a = e.target.closest("[data-a]")?.dataset.a; if (a === "next") tourGo(tourI + 1); else if (a === "prev") tourGo(tourI - 1); else if (a === "end") tourEnd(); });
+document.getElementById("helpBtn").addEventListener("click", tourStart);
+document.addEventListener("keydown", e => {
+  if (tourI < 0) return;
+  if (e.key === "Escape") { e.stopImmediatePropagation(); tourEnd(); }
+  else if (e.key === "ArrowRight") tourGo(tourI + 1); else if (e.key === "ArrowLeft" && tourI > 0) tourGo(tourI - 1);
+}, true);
+addEventListener("resize", tourPlace); addEventListener("scroll", tourPlace, { passive: true });
 
 /* ---------- 左側：競品活動（四類，紅色數字＝辦活動的店家數） ---------- */
 function actGroups(list, t) {
