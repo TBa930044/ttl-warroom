@@ -1606,9 +1606,8 @@ document.getElementById("rtype").addEventListener("mouseleave", () => { hideTip(
 /* 點類型 → 畫面中間跳出小視窗：該類型的情境照片當背景＋店家名單，點店名看店家資料 */
 const RT_IMG = [["熱炒", "stirfry"], ["中式", "chinese"], ["鍋", "hotpot"], ["串燒", "skewer"], ["燒烤", "bbq"], ["小吃", "stall"],
   ["海產", "seafood"], ["釣蝦", "shrimp"], ["台式居酒屋", "twizakaya"], ["居酒屋", "izakaya"], ["KTV", "ktv"]];
-// 還沒有專屬圖片的類型先借用相近的圖（之後放進 img/rtype/ 再把這裡的對應拿掉）
-const RT_ALIAS = { shrimp: "seafood", twizakaya: "bbq", izakaya: "skewer", ktv: "stall", other: "chinese" };
-const rtImg = t => { const k = (RT_IMG.find(([w]) => t.includes(w)) || [0, "other"])[1]; return `img/rtype/${RT_ALIAS[k] || k}.jpg`; };
+// 對不到的新類型用 other.jpg（乾杯圖）
+const rtImg = t => `img/rtype/${(RT_IMG.find(([w]) => t.includes(w)) || [0, "other"])[1]}.jpg`;
 const rtpop = document.getElementById("rtpop"), rtcard = document.getElementById("rtcard");
 let rtOpen = null;
 function openRtype(t) {
